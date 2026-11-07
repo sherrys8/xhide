@@ -95,6 +95,11 @@ android {
     }
 
     packaging {
+        jniLibs {
+            // Load-bearing: the injected process loads dexkit/mmkv by absolute path out of the
+            // installed lib/arm64 directory, so the libraries must be extracted, not embedded.
+            useLegacyPackaging = true
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
