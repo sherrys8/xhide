@@ -17,11 +17,11 @@ object DexResolve {
     private val stamp: String
         get() = "${HostInfo.versionName}/${HostInfo.versionCode}/$SCHEMA"
 
-    fun resolve(features: List<Feature>) {
+    fun resolve(owners: List<DexOwner>) {
         resetIfStale()
 
-        val delegates = features.filter { it.appliesToCurrentProcess() }
-            .flatMap { it.delegates }
+        val delegates = owners.filter { it.appliesToCurrentProcess() }
+            .flatMap { it.dexDelegates }
             .filter { !it.isResolved }
         if (delegates.isEmpty()) return
 
@@ -45,10 +45,10 @@ object DexResolve {
         }
     }
 
-    fun diagnostics(features: List<Feature>): List<String> = features.flatMap { feature ->
-        feature.delegates
+    fun diagnostics(owners: List<DexOwner>): List<String> = owners.flatMap { owner ->
+        owner.dexDelegates
             .filter { it.diagnostic.status != DexStatus.SUCCESS }
-            .map { "${feature.technicalId}.${it.key}: ${it.diagnostic.status.name} ${it.diagnostic.message.orEmpty() }" }
+            .map { "${owner.ownerName}.${it.key}: ${it.diagnostic.status.name} ${it.diagnostic.message.orEmpty()}" }
     }
 
     private fun resetIfStale() {

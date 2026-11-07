@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.sherry.xhide.R
 import dev.sherry.xhide.boot.BootReport
-import dev.sherry.xhide.core.Features
+import dev.sherry.xhide.core.Boot
 import dev.sherry.xhide.core.Prefs
 
 fun showDiagnostics(activity: Activity) {
@@ -45,17 +45,15 @@ private fun DiagnosticsContent(context: Context) {
                     stringResource(if (BootReport.resourcesInjected) R.string.diag_injected else R.string.diag_not_injected)
             )
             add(
-                stringResource(R.string.diag_dex) to if (BootReport.dexBridgeMatches >= 0) {
-                    stringResource(R.string.diag_dex_available, BootReport.dexBridgeMatches)
-                } else {
-                    stringResource(R.string.diag_dex_unavailable)
-                }
+                stringResource(R.string.diag_dex) to stringResource(
+                    if (BootReport.dexBridgeMatches > 0) R.string.diag_dex_available else R.string.diag_dex_unavailable
+                )
             )
             add(stringResource(R.string.diag_settings_entry) to BootReport.settingsEntryHooks.joinToString().ifEmpty { "-" })
             add(stringResource(R.string.diag_prefs) to prefsProbe(context))
             BootReport.failure?.let { add(stringResource(R.string.diag_startup_failure) to it) }
         }
-        val issues = Features.diagnostics()
+        val issues = Boot.diagnostics()
 
         Column(
             modifier = Modifier

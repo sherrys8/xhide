@@ -21,7 +21,8 @@
 - 严格 Dex 委托保持 WCS 的 fail-closed：任一严格委托解析失败 ⇒ 该功能整体不启动，并在设置页「诊断」区列出未解析项（新模块没有 WCS 的 Dex 修复弹窗，静默失效不可接受）。
 - 不搬的东西：KSP 全功能注册表、SafeMode、云端 Dex 报告、i18n 子系统（仅 zh）、`ContactSelectors`+`ConversationAggregation`+`ConversationGrouping`（名单选择页自己写 `rcontact` 查询）、zygisk/rust/go/proot/扩展包/scripta/arsc 补丁。
 - 与 WcS 同装时会双份改写会话列表等同一条查询。**测试期在 WcS 里关掉「隐藏联系人」**。
-- **入口只有 libxposed 一条**（`META-INF/xposed/{module.prop,java_init.list,scope.list}` + `Entry : XposedModule`），没有 `assets/xposed_init`。真机实测的原因：设备上的 LSPosed 2.0.4 只登记带 libxposed 元数据的模块——只有 legacy 入口的 APK 连 `modules_config.db` 都不会进，谈不上注入。WcS 的 `standard` flavor 就是这个入口。
+- **入口只有 libxposed 一条**（`META-INF/xposed/{module.prop,java_init.list,scope.list}` + `Entry : XposedModule`），没有 `assets/xposed_init`。这是按 WcS `standard` flavor 的做法选的方案（libxposed 规范方向、`staticScope` 少一步手勾作用域），**不是因为 legacy 入口不工作**：真机上带 `assets/xposed_init` 的那版 APK 确实注入过微信主进程和 `:appbrand*`。
+- 判断"有没有注入"只看模块自己的日志（`logcat` 里的 `xhide/Startup: attached process=...`）。`/data/adb/lspd/config/modules_config.db` 在这台机器上**不是当前注册表**，grep 不到包名不代表没注册——我犯过一次这个误判，别再拿它当依据。
 - 产品名一律 **xhide**（`BuildConfig.TAG`、logcat 前缀 `xhide/…`、日志目录 `/storage/emulated/0/Android/data/com.tencent.mm/xhide/logs/`），不要写「微信密友」。
 
 ## 构建约束（CI 实测，别再重新踩）

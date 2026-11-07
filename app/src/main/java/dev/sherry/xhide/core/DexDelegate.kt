@@ -16,9 +16,17 @@ enum class DexStatus { PENDING, SUCCESS, EXPECTED_FAILURE, UNEXPECTED_FAILURE }
 
 data class DexDiagnostic(val status: DexStatus, val descriptor: String? = null, val message: String? = null)
 
+/** Anything that owns Dex delegates: a host service bridge or a user-facing feature. */
 interface DexOwner {
     val ownerName: String
-    fun registerDexDelegate(delegate: BaseDexDelegate)
+    val processes: Set<ProcessKind>
+    val dexDelegates: MutableList<BaseDexDelegate>
+
+    fun registerDexDelegate(delegate: BaseDexDelegate) {
+        dexDelegates += delegate
+    }
+
+    fun appliesToCurrentProcess(): Boolean = ProcessType.currentKind in processes
 }
 
 /**

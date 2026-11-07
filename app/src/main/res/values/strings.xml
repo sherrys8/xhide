@@ -17,13 +17,13 @@
     <string name="diag_module_path">模块路径</string>
     <string name="diag_native">原生库</string>
     <string name="diag_resources">模块资源</string>
-    <string name="diag_dex">Dex 索引</string>
+    <string name="diag_dex">sqlite 查询入口</string>
     <string name="diag_settings_entry">设置入口</string>
     <string name="diag_prefs">偏好存储</string>
     <string name="diag_startup_failure">启动异常</string>
     <string name="diag_unresolved">未解析项</string>
     <string name="diag_injected">已注入</string>
     <string name="diag_not_injected">未注入</string>
-    <string name="diag_dex_available">可用（%1$d 项匹配）</string>
-    <string name="diag_dex_unavailable">不可用</string>
+    <string name="diag_dex_available">已解析</string>
+    <string name="diag_dex_unavailable">未解析（查询时隐藏不可用）</string>
 </resources>

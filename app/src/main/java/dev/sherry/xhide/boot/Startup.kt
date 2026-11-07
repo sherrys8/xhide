@@ -6,8 +6,7 @@ import dev.ujhhgtg.reflekt.reflekt
 import dev.ujhhgtg.reflekt.utils.ReflectionClassLoader
 import dev.ujhhgtg.reflekt.utils.toClass
 import dev.sherry.xhide.R
-import dev.sherry.xhide.core.Dex
-import dev.sherry.xhide.core.Features
+import dev.sherry.xhide.core.Boot
 import dev.sherry.xhide.core.HostInfo
 import dev.sherry.xhide.core.Logger
 import dev.sherry.xhide.core.ProcessType
@@ -85,37 +84,12 @@ object Startup {
 
             ResourcesInjector.injectModuleRes(application.resources)
             BootReport.resourcesInjected = ResourcesInjector.hasModuleRes(application.resources)
-            verifyDexBridge()
 
             runCatching { SettingsEntryPoint.install() }
                 .onFailure { Logger.e(TAG, "settings entry unavailable", it) }
-            Features.boot()
+            Boot.run()
 
             initialized = true
         }
-
-    /**
-     * Resolves the sqlite wrapper entry using WcS's verified anchor set. It proves the native DexKit
-     * library, class-loader driven dex enumeration, and that the host anchors P2 depends on are all
-     * still visible on this WeChat build.
-     */
-    private fun verifyDexBridge() {
-        runCatching {
-            val matches = Dex.use { bridge ->
-                bridge.findMethod {
-                    matcher {
-                        modifiers = Modifier.PUBLIC
-                        usingEqStrings("sql is null ", "DB IS CLOSED ! {%s}")
-                        paramTypes("java.lang.String", "java.lang.String[]", "int")
-                        returnType("android.database.Cursor")
-                    }
-                }.size
-            }
-            BootReport.dexBridgeMatches = matches
-            Logger.i(TAG, "dex bridge ok, sqlite wrapper matches=$matches, native=${NativeLibraries.status}")
-        }.onFailure {
-            BootReport.failure = it.message ?: it::class.java.simpleName
-            Logger.e(TAG, "dex bridge unavailable", it)
-        }
     }
-}
+
