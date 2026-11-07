@@ -114,7 +114,7 @@ object Database : Service() {
                 name = "rawQuery"
                 parameters(String::class, Array<Any>::class, CancellationSignal::class)
             }
-            .hookBefore {
+            .self.hookBefore {
                 if (queryListeners.isEmpty()) return@hookBefore
                 val sql = args[0] as? String ?: return@hookBefore
                 var currentSql = sql
@@ -132,7 +132,7 @@ object Database : Service() {
                 name = "rawQueryWithFactory"
                 parameterCount = 5
             }
-            .hookBefore {
+            .self.hookBefore {
                 if (queryListeners.isEmpty()) return@hookBefore
                 val sql = args[1] as? String ?: return@hookBefore
                 var currentSql = sql
@@ -149,7 +149,7 @@ object Database : Service() {
                 name = "insertWithOnConflict"
                 parameters(String::class, String::class, ContentValues::class, Int::class)
             }
-            .hookAfter {
+            .self.hookAfter {
                 if (insertListeners.isEmpty()) return@hookAfter
                 val table = args[0] as? String ?: return@hookAfter
                 val values = args[2] as? ContentValues ?: return@hookAfter
