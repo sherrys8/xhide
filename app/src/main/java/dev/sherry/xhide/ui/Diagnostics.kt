@@ -50,6 +50,7 @@ fun DiagnosticsBlock() {
         BootReport.failure?.let { add(stringResource(R.string.diag_startup_failure) to it) }
     }
     val issues = Boot.diagnostics()
+    val expected = Boot.expectedDiagnostics()
 
     Section(stringResource(R.string.diag_title)) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -66,6 +67,21 @@ fun DiagnosticsBlock() {
                 )
                 issues.forEach { issue ->
                     Text(issue, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+            }
+            if (expected.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.diag_expected),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                expected.forEach { issue ->
+                    Text(
+                        issue,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

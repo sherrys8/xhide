@@ -45,10 +45,14 @@ object DexResolve {
         }
     }
 
-    fun diagnostics(owners: List<DexOwner>): List<String> = owners.flatMap { owner ->
+    /**
+     * Every unresolved delegate with its status. EXPECTED_FAILURE means an allowFailure delegate
+     * whose surface degrades gracefully — the diagnostics UI renders those subdued, not as errors.
+     */
+    fun diagnostics(owners: List<DexOwner>): List<Pair<String, DexStatus>> = owners.flatMap { owner ->
         owner.dexDelegates
             .filter { it.diagnostic.status != DexStatus.SUCCESS }
-            .map { "${owner.ownerName}.${it.key}: ${it.diagnostic.status.name} ${it.diagnostic.message.orEmpty()}" }
+            .map { "${owner.ownerName}.${it.key}: ${it.diagnostic.message.orEmpty()}" to it.diagnostic.status }
     }
 
     private fun resetIfStale() {

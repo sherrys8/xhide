@@ -22,6 +22,7 @@
     <string name="diag_prefs">偏好存储</string>
     <string name="diag_startup_failure">启动异常</string>
     <string name="diag_unresolved">未解析项</string>
+    <string name="diag_expected">允许缺失项（对应面按设计降级，不影响其它功能）</string>
     <string name="diag_injected">已注入</string>
     <string name="diag_not_injected">未注入</string>
     <string name="diag_dex_available">已解析</string>
