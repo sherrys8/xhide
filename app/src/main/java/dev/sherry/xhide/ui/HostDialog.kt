@@ -4,12 +4,14 @@ import android.content.Context
 import android.graphics.Color
 import android.view.Window
 import androidx.activity.ComponentDialog
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toDrawable
 
 /**
@@ -42,9 +44,12 @@ fun showComposeDialog(
             ComposeView(context).apply {
                 setContent {
                     XhideTheme {
-                        Box(modifier = Modifier.wrapContentSize(), contentAlignment = Alignment.Center) {
-                            content()
-                        }
+                        Surface(
+                            modifier = Modifier.wrapContentSize(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 3.dp,
+                        ) { content() }
                     }
                 }
             }

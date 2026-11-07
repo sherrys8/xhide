@@ -65,6 +65,7 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
                 }
             }
             Prefs.putStringSet(KEY_LIST, value)
+            Logger.i(TAG, "hidden list saved: ${value.size} entries")
             Conversation.reloadConversations()
         }
 
