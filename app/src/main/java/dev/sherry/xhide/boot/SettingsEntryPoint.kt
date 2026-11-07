@@ -96,7 +96,7 @@ object SettingsEntryPoint {
 
     private fun drain(activity: LauncherUI) {
         if (!pendingOpen) return
-        if (activity.isFinishing || !activity.isResumed) return
+        if (activity.isFinishing) return
         pendingOpen = false
         runCatching { showHideContactsSettings(activity) }
             .onFailure { Logger.e(TAG, "settings dialog failed", it) }
