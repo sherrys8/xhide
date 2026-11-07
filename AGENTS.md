@@ -22,6 +22,17 @@
 - 不搬的东西：KSP 全功能注册表、SafeMode、云端 Dex 报告、i18n 子系统（仅 zh）、`ContactSelectors`+`ConversationAggregation`+`ConversationGrouping`（名单选择页自己写 `rcontact` 查询）、zygisk/rust/go/proot/扩展包/scripta/arsc 补丁。
 - 与 WcS 同装时会双份改写会话列表等同一条查询。**测试期在 WcS 里关掉「隐藏联系人」**。
 
+## 构建约束（CI 实测，别再重新踩）
+
+- AGP 9.3.2 自带 Kotlin 支持：**app 模块不能显式 apply `org.jetbrains.kotlin.android`**，Gradle 会直接失败并提示 "Remove the plugin"。`kotlin("jvm")` 只用在 `libs/reflekt`。
+- `com.android.base` 没有独立的 plugin marker，不能在根工程按版本申请；stub 模块只需要 `com.android.library`。
+- 签名块里的 `storeFile` 一类名字要加下划线前缀：非限定名会在 `SigningConfig` 属性和同名局部变量之间摇摆。
+- 钩子回调是 `HookParam.() -> Unit`（带接收者）：一律直接写 `thisObject` / `args` / `result`，写成 `{ param -> }` 会在 `runCatching` 里推不出类型。
+- 原生库（`dexkit`、`mmkv`）必须按绝对路径从模块 APK 的 `lib/arm64` 目录加载——微信进程里 `System.loadLibrary` 找的是宿主自己的搜索路径。
+- `--package-id 0x69` 是硬要求，`Startup` 启动时断言 `res_inject_success` 的包号不是 0x7f；不加就会在微信进程内解析不到自己的字符串资源。
+- P0 故意不 minify，因此 APK 约 26 MB。收口前要开 R8 + keep 规则压体积，同时给 xposed 入口、委托属性名（缓存键依赖它不被混淆改名）留好 keep 规则。
+- CI 只有一个 job（`build.yml`：`assembleRelease` + 四个 `KEYSTORE_*` secret，复用 WcS 的 `my-release-key.jks`）。取产物：`gh run download -R sherrys8/xhide -n xhide-apk`。
+
 ## 验证路径
 
 这台机器没有 Android SDK：代码只能落盘 → `git push` → GitHub Actions `build.yml` 出 APK → 真机装 LSPosed 作用域微信验证。CI 只证明**能编译**，不证明功能生效；每个面都要真机读一次日志。日志目录 `/storage/emulated/0/Android/data/com.tencent.mm/xhide/logs/`，保留 3 天。
