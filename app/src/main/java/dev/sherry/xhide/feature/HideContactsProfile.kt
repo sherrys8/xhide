@@ -98,14 +98,14 @@ fun HideContacts.installProfileHooks() {
  * group itself is hidden.
  */
 private fun hiddenContactProfile(activity: Activity, surface: HideSurface): Boolean {
-    if (!isActive) return false
+    if (!HideContacts.isActive) return false
     // Compared by name rather than with `is ContactInfoUI`: the stub has no superclass, so an `is`
     // check here is provably true at compile time and rejected by the compiler.
     if (activity.javaClass.name != CONTACT_INFO_UI) return false
     if (!surfaceOn(surface)) return false
 
     val wxId = activity.currentWxId ?: return false
-    return isHiddenNow(wxId)
+    return HideContacts.isHiddenNow(wxId)
 }
 
 /** 资料模拟非好友是否作用在这个资料页上。 */

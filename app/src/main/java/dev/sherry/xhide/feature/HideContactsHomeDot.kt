@@ -18,6 +18,7 @@ import dev.sherry.xhide.core.HostInfo
 import dev.sherry.xhide.core.Prefs
 import dev.sherry.xhide.core.hookAfter
 import dev.sherry.xhide.host.InputBar
+import dev.ujhhgtg.reflekt.reflekt
 
 /**
  * 主页会话列表标题栏的红点：收到隐藏联系人的消息就亮起来，**逐个打开那些聊天**才会消失。

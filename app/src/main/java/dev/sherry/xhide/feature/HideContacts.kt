@@ -30,6 +30,7 @@ import dev.sherry.xhide.core.dexConstructor
 import dev.sherry.xhide.core.dexMethod
 import dev.sherry.xhide.core.getTopMostActivity
 import dev.sherry.xhide.core.hookAfter
+import dev.sherry.xhide.core.hookBefore
 import dev.sherry.xhide.core.showToast
 import dev.sherry.xhide.host.Conversation
 import dev.sherry.xhide.host.Database
@@ -110,6 +111,8 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
      * the Voip installers; without the 通话 surface they do nothing at all.
      */
     var autoRejectVoip by Prefs.prefOption("hide_auto_reject", false)
+
+    val autoRejectVoipEnabled: Boolean get() = autoRejectVoip
 
     /**
      * How long to wait after a pause before asking "did the user really leave" (ms). Below the gap
