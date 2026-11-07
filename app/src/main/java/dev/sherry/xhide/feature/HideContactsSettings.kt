@@ -1,11 +1,8 @@
 package dev.sherry.xhide.feature
 
 import android.app.Activity
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,42 +15,67 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.sherry.xhide.R
 import dev.sherry.xhide.boot.SettingsEntryPoint
+import dev.sherry.xhide.core.Prefs
+import dev.sherry.xhide.ui.Appearance
+import dev.sherry.xhide.ui.CardLabel
 import dev.sherry.xhide.ui.ContactPickerScreen
-import dev.sherry.xhide.ui.Section
+import dev.sherry.xhide.ui.DiagnosticsBlock
+import dev.sherry.xhide.ui.GroupCard
+import dev.sherry.xhide.ui.SheetCard
+import dev.sherry.xhide.ui.SheetPane
+import dev.sherry.xhide.ui.SheetScaffold
 import dev.sherry.xhide.ui.SwitchRow
 import dev.sherry.xhide.ui.TextEditRow
 import dev.sherry.xhide.ui.ValueRow
-import dev.sherry.xhide.core.Prefs
-import dev.sherry.xhide.ui.Appearance
-import dev.sherry.xhide.ui.DiagnosticsBlock
-import dev.sherry.xhide.ui.showComposeDialog
+import dev.sherry.xhide.ui.showComposeSheet
 
 /**
- * The 密友 settings page, drawn inside WeChat's process.
- *
- * Rows that show a stored value keep it in local state and write through on change: a row reading a
- * preference delegate directly compiles but never repaints.
+ * V7 settings drawer, drawn inside WeChat's process: a 62% bottom sheet with five tabs
+ * (状态 / 时机 / 隐藏面 / 定时 / 诊断). Rows that show a stored value keep it in local state and
+ * write through on change — a row reading a preference delegate directly compiles but never repaints.
  */
-fun showHideContactsSettings(activity: Activity) = showComposeDialog(activity) { HideContactsSettings() }
+fun showHideContactsSettings(activity: Activity) = showComposeSheet(activity) { dismiss ->
+    HideContactsSettings(onClose = dismiss)
+}
+
+private enum class SettingsTab(val labelRes: Int) {
+    STATE(R.string.tab_state),
+    TIMING(R.string.tab_timing),
+    SURFACES(R.string.tab_surfaces),
+    SCHEDULE(R.string.tab_schedule),
+    DIAGNOSTICS(R.string.tab_diagnostics),
+}
 
 @Composable
-fun HideContactsSettings() {
+fun HideContactsSettings(onClose: () -> Unit) {
     var pickingList by remember { mutableStateOf(false) }
+    val tabs = SettingsTab.entries.map { stringResource(it.labelRes) }
 
     if (pickingList) {
         ContactPickerScreen(onDone = { pickingList = false })
         return
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-    ) {
-        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleLarge)
+    SheetScaffold(
+        title = stringResource(R.string.settings_title),
+        tabs = tabs,
+        onClose = onClose,
+    ) { tab ->
+        when (SettingsTab.entries[tab]) {
+            SettingsTab.STATE -> StatePane(onPickList = { pickingList = true })
+            SettingsTab.TIMING -> TimingPane()
+            SettingsTab.SURFACES -> SurfacesPane()
+            SettingsTab.SCHEDULE -> SchedulePane()
+            SettingsTab.DIAGNOSTICS -> DiagnosticsPane()
+        }
+    }
+}
 
-        Section(stringResource(R.string.settings_switches)) {
+/** 状态: the master switches, the list entry, and the 外观 sub-group that owns the two V7 toggles. */
+@Composable
+private fun StatePane(onPickList: () -> Unit) {
+    SheetPane {
+        SheetCard {
             SwitchRow(
                 label = stringResource(R.string.settings_feature_switch),
                 description = stringResource(R.string.settings_feature_switch_desc),
@@ -69,7 +91,7 @@ fun HideContactsSettings() {
             ValueRow(
                 label = stringResource(R.string.settings_hide_list),
                 value = stringResource(R.string.settings_hide_list_value, HideContacts.hiddenContacts.size),
-                onClick = { pickingList = true },
+                onClick = onPickList,
             )
             StringRow(
                 label = stringResource(R.string.setting_settings_command),
@@ -77,22 +99,31 @@ fun HideContactsSettings() {
                 default = SettingsEntryPoint.DEFAULT_SETTINGS_COMMAND,
                 placeholder = SettingsEntryPoint.DEFAULT_SETTINGS_COMMAND,
             )
-            Text(
-                stringResource(R.string.settings_appearance_label),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 14.dp, bottom = 2.dp),
+
+            CardLabel(
+                text = stringResource(R.string.settings_appearance_label),
+                sub = stringResource(R.string.settings_appearance_sub),
             )
             SwitchRow(
                 label = stringResource(R.string.setting_liquid_glass),
                 description = stringResource(R.string.setting_liquid_glass_desc),
                 initialChecked = Appearance.liquidGlass,
+                badge = stringResource(
+                    if (Appearance.liquidGlass) R.string.appearance_state_on else R.string.appearance_state_off
+                ),
                 onChange = { Appearance.setGlassEnabled(it) },
             )
             SwitchRow(
                 label = stringResource(R.string.setting_monet_color),
                 description = stringResource(R.string.setting_monet_color_desc),
                 initialChecked = Appearance.monetColor,
+                badge = stringResource(
+                    if (Appearance.monetColor) {
+                        R.string.appearance_follow_wallpaper
+                    } else {
+                        R.string.appearance_fixed_indigo
+                    }
+                ),
                 onChange = { Appearance.setMonetEnabled(it) },
             )
             Text(
@@ -102,8 +133,14 @@ fun HideContactsSettings() {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
+    }
+}
 
-        Section(stringResource(R.string.settings_timing)) {
+/** 时机: when hiding happens and how it is undone, split into two cards like the V7 mock. */
+@Composable
+private fun TimingPane() {
+    SheetPane {
+        SheetCard {
             SwitchRow(
                 label = stringResource(R.string.setting_hide_on_leave),
                 description = stringResource(R.string.setting_hide_on_leave_desc),
@@ -121,6 +158,8 @@ fun HideContactsSettings() {
                 initialChecked = HideContacts.hideOnLock,
                 onChange = { HideContacts.hideOnLock = it },
             )
+        }
+        SheetCard {
             SwitchRow(
                 label = stringResource(R.string.setting_gesture_long_press),
                 initialChecked = HideContacts.gestureLongPressEnabled,
@@ -166,18 +205,35 @@ fun HideContactsSettings() {
                 placeholder = stringResource(R.string.setting_hint_placeholder),
             )
         }
+    }
+}
 
-        // One switch per hidden surface, grouped exactly like the reference document's settings
-        // page. Switches are read from prefs at composition and written through on change; the
-        // hook bodies re-read them per invocation, so a flip applies on the next render.
+/**
+ * 隐藏面: one collapsible card per surface group. A revision counter is bumped on every flip so
+ * the dot summary recomputes; the switches themselves read prefs fresh on each hook invocation.
+ */
+@Composable
+private fun SurfacesPane() {
+    var revision by remember { mutableStateOf(0) }
+
+    SheetPane {
         SurfaceGroup.entries.forEach { group ->
-            Section(stringResource(group.titleRes)) {
-                HideSurface.entries.filter { it.group == group }.forEach { surface ->
+            val surfaces = HideSurface.entries.filter { it.group == group }
+            val dots = remember(revision, group) { surfaces.map { surfaceOn(it) } }
+            GroupCard(
+                title = stringResource(group.titleRes),
+                dots = dots,
+                initiallyOpen = group == SurfaceGroup.CONVERSATIONS || group == SurfaceGroup.CONTACTS,
+            ) {
+                surfaces.forEach { surface ->
                     SwitchRow(
                         label = stringResource(surface.labelRes),
                         description = surface.descriptionRes?.let { stringResource(it) },
                         initialChecked = surfaceOn(surface),
-                        onChange = { setSurfaceOn(surface, it) },
+                        onChange = { enabled ->
+                            setSurfaceOn(surface, enabled)
+                            revision++
+                        },
                     )
                     if (surface == HideSurface.VOIP) {
                         SwitchRow(
@@ -190,18 +246,24 @@ fun HideContactsSettings() {
                 }
             }
         }
-
-        SchedulesSection()
-
-        DiagnosticsBlock()
     }
+}
+
+@Composable
+private fun SchedulePane() {
+    SheetPane { SchedulesSection() }
+}
+
+@Composable
+private fun DiagnosticsPane() {
+    SheetPane { DiagnosticsBlock(sheetStyle = true) }
 }
 
 @Composable
 private fun SchedulesSection() {
     var schedules by remember { mutableStateOf(HideContactsSchedule.schedules) }
 
-    Section(stringResource(R.string.settings_schedules)) {
+    SheetCard {
         if (schedules.isEmpty()) {
             Text(
                 stringResource(R.string.schedule_none),

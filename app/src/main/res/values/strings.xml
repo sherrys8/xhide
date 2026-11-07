@@ -9,6 +9,11 @@
     <string name="main_log_dir">日志目录</string>
     <string name="main_log_note">这个目录属于微信，本进程读不到，所以这里不判断有没有注入。出现 xhide-&lt;日期&gt;.log 就说明注入过。</string>
     <string name="main_wechat_not_installed">未检测到微信</string>
+    <string name="main_hero_tagline">按界面隐藏指定联系人</string>
+    <string name="main_how_to_title">打开方式</string>
+    <string name="main_how_to_text">① 点击上方按钮，自动跳转微信并弹出设置页\n② 在任意聊天的输入框输入 #set 直接唤起</string>
+    <string name="main_log_section">日志</string>
+    <string name="main_log_card_text">出现 xhide-&lt;日期&gt;.log 即说明注入过。</string>
 
     <string name="diag_title">诊断</string>
     <string name="diag_framework">注入框架</string>
@@ -73,6 +78,11 @@
 
     <!-- 设置页 -->
     <string name="settings_title">密友设置</string>
+    <string name="tab_state">状态</string>
+    <string name="tab_timing">时机</string>
+    <string name="tab_surfaces">隐藏面</string>
+    <string name="tab_schedule">定时</string>
+    <string name="tab_diagnostics">诊断</string>
     <string name="settings_entry_group">xhide</string>
     <string name="settings_entry_row">密友设置</string>
     <string name="settings_switches">开关</string>
@@ -80,11 +90,16 @@
     <string name="settings_feature_switch_desc">总开关。关掉后两个运行期状态都会复位，不会再隐藏任何人。</string>
     <string name="setting_settings_page_switch">设置页开关</string>
     <string name="setting_settings_page_switch_desc">如果打开这个开关，则在微信设置页显示这个xhide；关闭则不显示。</string>
-    <string name="settings_appearance_label">外观 · 仅本弹窗可设，模块 App 不显示</string>
+    <string name="settings_appearance_label">外观 · 仅本弹窗可设，App 端不显示</string>
+    <string name="settings_appearance_sub">液态玻璃＝模糊背景 + 高光；莫奈取色＝壁纸取色生成整套配色</string>
     <string name="setting_liquid_glass">液态玻璃</string>
     <string name="setting_liquid_glass_desc">卡片与弹窗使用模糊背景 + 高光描边；关闭后为实心平面。</string>
     <string name="setting_monet_color">莫奈取色</string>
     <string name="setting_monet_color_desc">从系统壁纸提取色相生成整套配色；关闭后使用固定靛蓝。</string>
+    <string name="appearance_state_on">ON</string>
+    <string name="appearance_state_off">OFF</string>
+    <string name="appearance_follow_wallpaper">跟随壁纸</string>
+    <string name="appearance_fixed_indigo">固定靛蓝</string>
     <string name="settings_hide_list">配置隐藏列表</string>
     <string name="settings_hide_list_value">已选 %1$d 人</string>
     <string name="setting_settings_command">设置指令</string>

@@ -3,6 +3,7 @@ package dev.sherry.xhide.ui
 import android.app.Activity
 import android.content.Context
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +28,7 @@ fun showDiagnostics(activity: Activity) {
  * broken feature.
  */
 @Composable
-fun DiagnosticsBlock() {
+fun DiagnosticsBlock(sheetStyle: Boolean = false) {
     val context = LocalContext.current
     val rows = buildList<Pair<String, String>> {
         add(stringResource(R.string.diag_framework) to BootReport.framework)
@@ -52,7 +53,7 @@ fun DiagnosticsBlock() {
     val issues = Boot.diagnostics()
     val expected = Boot.expectedDiagnostics()
 
-    Section(stringResource(R.string.diag_title)) {
+    val body: @Composable ColumnScope.() -> Unit = {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             rows.forEach { (label, value) ->
                 Text(label, style = MaterialTheme.typography.labelMedium)
@@ -86,6 +87,11 @@ fun DiagnosticsBlock() {
             }
         }
     }
+
+    // Inside the V7 drawer the tab already says 诊断, so the block is embedded in a sheet card
+    // rather than adding a second section heading. Standalone diagnostics keeps its old Section.
+    if (sheetStyle) SheetCard(content = body)
+    else Section(stringResource(R.string.diag_title), content = body)
 }
 
 /**

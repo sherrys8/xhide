@@ -2,8 +2,8 @@ package dev.sherry.xhide.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -61,7 +61,9 @@ fun ContactPickerScreen(onDone: () -> Unit) {
 
     LaunchedEffect(Unit) { if (contacts.isEmpty()) load() }
 
-    Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+    // The picker is drawn inside the 62% V7 drawer, so the list takes the remaining height and the
+    // action row stays pinned at the bottom instead of being clipped.
+    Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
         Text("配置隐藏列表", style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(
             value = query,
@@ -85,7 +87,7 @@ fun ContactPickerScreen(onDone: () -> Unit) {
             visible.isEmpty() -> Text("没有符合条件的联系人")
         }
 
-        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+        LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
             items(visible, key = { it.wxId }) { contact ->
                 CheckableRow(
                     label = contact.displayName,

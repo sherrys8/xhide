@@ -28,16 +28,22 @@ object Appearance {
     const val KEY_LIQUID_GLASS = "ui_liquid_glass"
     const val KEY_MONET_COLOR = "ui_monet_color"
 
-    var liquidGlass by mutableStateOf(Prefs.getBool(KEY_LIQUID_GLASS, true))
-    var monetColor by mutableStateOf(Prefs.getBool(KEY_MONET_COLOR, true))
+    // The module's own Activity also draws V7 cards, and MMKV is unreachable there. Falling back to
+    // the defaults keeps the object safe to initialise in either process.
+    var liquidGlass by mutableStateOf(
+        runCatching { Prefs.getBool(KEY_LIQUID_GLASS, true) }.getOrDefault(true)
+    )
+    var monetColor by mutableStateOf(
+        runCatching { Prefs.getBool(KEY_MONET_COLOR, true) }.getOrDefault(true)
+    )
 
     fun setGlassEnabled(value: Boolean) {
-        Prefs.putBool(KEY_LIQUID_GLASS, value)
+        runCatching { Prefs.putBool(KEY_LIQUID_GLASS, value) }
         liquidGlass = value
     }
 
     fun setMonetEnabled(value: Boolean) {
-        Prefs.putBool(KEY_MONET_COLOR, value)
+        runCatching { Prefs.putBool(KEY_MONET_COLOR, value) }
         monetColor = value
     }
 }
