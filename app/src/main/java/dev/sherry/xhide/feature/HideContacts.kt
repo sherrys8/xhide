@@ -978,10 +978,21 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
      * events while clickable. Switches and thresholds are read inside the body, so changing them
      * applies from the next touch.
      */
-    private fun installTitleGestures(activity: Activity) {
+    private fun installTitleGestures(activity: Activity, attempt: Int = 0) {
         val titleView = activity.window?.decorView?.findViewById<TextView>(android.R.id.text1)
         if (titleView == null) {
-            Logger.w(TAG, "home-screen title not found; 长按/三击 gestures stay unavailable")
+            // The home fragment's view tree is not attached yet on the first resume — the title
+            // only shows up a beat later (the home-dot painter finds it from its own delayed post,
+            // and never logs this failure). Retry within this resume instead of waiting for the
+            // next one; a destroyed activity stops the chain.
+            if (attempt < 8 && !activity.isDestroyed) {
+                awayHandler.postDelayed(
+                    { if (!activity.isDestroyed) installTitleGestures(activity, attempt + 1) },
+                    400L,
+                )
+            } else {
+                Logger.w(TAG, "home-screen title not found; 长按/三击 gestures stay unavailable")
+            }
             return
         }
         if (!gesturedTitles.add(activity)) return

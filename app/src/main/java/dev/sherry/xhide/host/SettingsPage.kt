@@ -136,7 +136,10 @@ object SettingsPage : Service() {
 
     private val stringsByResId = ConcurrentHashMap<Int, String>()
 
-    private var nextResId = -2000
+    // Not -2000: WcS's 设置模块入口 allocates from exactly that base, and when both modules hook
+    // getString the earlier one in the LSPosed chain answers the other's ids — the xhide row
+    // rendered with the WcS title. Stay far below every plausible WcS allocation run.
+    private var nextResId = -20000
 
     private lateinit var nameOfPageGroupItemClass: String
     private lateinit var nameOfLevel: String
