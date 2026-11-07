@@ -13,12 +13,17 @@
 
     <string name="diag_title">诊断</string>
     <string name="diag_process">进程</string>
+    <string name="diag_wechat">微信版本</string>
+    <string name="diag_module_path">模块路径</string>
+    <string name="diag_native">原生库</string>
+    <string name="diag_resources">模块资源</string>
+    <string name="diag_dex">Dex 索引</string>
+    <string name="diag_settings_entry">设置入口</string>
     <string name="diag_prefs">偏好存储</string>
-    <string name="diag_resources">模块资源注入</string>
-    <string name="diag_native">原生库加载</string>
-    <string name="diag_dex">Dex 解析</string>
-    <string name="diag_ok">正常</string>
-    <string name="diag_failed">失败</string>
-    <string name="diag_dex_empty">（无待解析项）</string>
-    <string name="diag_dex_failed_items">未解析：%1$s</string>
+    <string name="diag_startup_failure">启动异常</string>
+    <string name="diag_unresolved">未解析项</string>
+    <string name="diag_injected">已注入</string>
+    <string name="diag_not_injected">未注入</string>
+    <string name="diag_dex_available">可用（%1$d 项匹配）</string>
+    <string name="diag_dex_unavailable">不可用</string>
 </resources>

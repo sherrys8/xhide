@@ -39,19 +39,21 @@ android {
         buildConfigField("String", "TAG", "\"Xh\"")
     }
 
-    val storeFile = System.getenv("XHIDE_KEYSTORE_FILE")
-    val storePassword = System.getenv("XHIDE_KEYSTORE_PASSWORD")
-    val keyAlias = System.getenv("XHIDE_KEY_ALIAS")
-    val keyPassword = System.getenv("XHIDE_KEY_PASSWORD")
-    val hasKeystore = listOf(storeFile, storePassword, keyAlias, keyPassword).all { !it.isNullOrEmpty() }
+    // Leading underscores: an unqualified `storeFile` inside the signing block would otherwise be
+    // ambiguous between the local and the SigningConfig property.
+    val _storeFile = System.getenv("XHIDE_KEYSTORE_FILE")
+    val _storePassword = System.getenv("XHIDE_KEYSTORE_PASSWORD")
+    val _keyAlias = System.getenv("XHIDE_KEY_ALIAS")
+    val _keyPassword = System.getenv("XHIDE_KEY_PASSWORD")
+    val hasKeystore = listOf(_storeFile, _storePassword, _keyAlias, _keyPassword).all { !it.isNullOrEmpty() }
 
     if (hasKeystore) {
         signingConfigs {
             create("release") {
-                storeFile = file(storeFile)
-                storePassword = storePassword
-                keyAlias = keyAlias
-                keyPassword = keyPassword
+                storeFile = file(_storeFile)
+                storePassword = _storePassword
+                keyAlias = _keyAlias
+                keyPassword = _keyPassword
                 enableV1Signing = false
                 enableV2Signing = true
                 enableV3Signing = true

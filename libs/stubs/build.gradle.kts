@@ -1,5 +1,4 @@
 plugins {
-    alias(libs.plugins.android.base)
     alias(libs.plugins.android.library)
 }
 
