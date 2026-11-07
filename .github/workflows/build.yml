@@ -63,3 +63,83 @@ jobs:
         with:
           name: xhide-apk
           path: dist/apk/*.apk
+
+  upload-telegram:
+    needs: build
+    runs-on: ubuntu-latest
+    if: ${{ always() && needs.build.result == 'success' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') }}
+    services:
+      telegram-bot-api:
+        image: aiogram/telegram-bot-api:latest
+        env:
+          TELEGRAM_API_ID: "21724"
+          TELEGRAM_API_HASH: "3e0cb5efcd52300aec5994fdfc5bdc16"
+          TELEGRAM_STATISTICS: 1
+        ports:
+          - 8081:8081
+
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: xhide-apk
+          path: artifacts
+
+      - name: Wait for Telegram API
+        run: |
+          until curl -s http://localhost:8081 > /dev/null; do
+            echo "Waiting for Telegram API server..."
+            sleep 1
+          done
+
+      - name: Send APK via Telegram API
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MESSAGE_THREAD_ID: ${{ secrets.TELEGRAM_MESSAGE_THREAD_ID }}
+          SHA: ${{ github.sha }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || 'Manual Build' }}
+          COMMIT_AUTHOR: ${{ github.event.head_commit.author.name || github.actor }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BOT_TOKEN:-}" ] || [ -z "${CHAT_ID:-}" ]; then
+            echo "TELEGRAM_TOKEN / TELEGRAM_CHAT_ID secret is not set; refusing to skip silently" >&2
+            exit 1
+          fi
+          shopt -s nullglob
+          apks=(artifacts/*.apk)
+          if [ "${#apks[@]}" -eq 0 ]; then
+            echo "no apk in artifacts/" >&2
+            exit 1
+          fi
+
+          caption="🎉 *xhide 新构建*
+          *Commit SHA:* \`${SHA}\`
+          \`\`\`
+          ${COMMIT_MESSAGE}
+          \`\`\`
+          *提交者* \`${COMMIT_AUTHOR}\`
+          [查看详情](https://github.com/${REPO}/commit/${SHA})"
+
+          # api.telegram.org caps a bot upload at 50 MB and throttles it; the local server has no
+          # such limit, which is why this goes to localhost:8081 rather than the hosted endpoint.
+          for apk in "${apks[@]}"; do
+            args=(
+              -s -X POST "http://localhost:8081/bot${BOT_TOKEN}/sendDocument"
+              -F "chat_id=${CHAT_ID}"
+              -F "document=@${apk}"
+              -F "caption=${caption}"
+              -F "parse_mode=Markdown"
+            )
+            if [ -n "${MESSAGE_THREAD_ID:-}" ]; then
+              args+=(-F "message_thread_id=${MESSAGE_THREAD_ID}")
+            fi
+            echo "sending ${apk}"
+            response=$("${args[@]}")
+            echo "$response"
+            if ! grep -q '"ok":true' <<<"$response"; then
+              echo "telegram upload failed" >&2
+              exit 1
+            fi
+          done
