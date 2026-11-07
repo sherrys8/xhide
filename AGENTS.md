@@ -36,7 +36,7 @@
 - **宿主方法的 stub 必须连返回类型一起照抄**：`com.tencent.wcdb.database.SQLiteDatabase.rawQuery(String, Object[])` 的绑定参数是 `Object[]`（不是 `String[]`），返回类型是 `com.tencent.wcdb.Cursor`（不是 `android.database.Cursor`；该接口继承 android 的 Cursor，所以拿回来的引用可以按 android 接口用）。ART 解析 `invoke-virtual` 时把返回类型也算进描述符，两处任写错都编译得过、真机 `NoSuchMethodError`。查询失败必须往外抛，不能返回空表——否则联系人选择页表现成"没有可隐藏的联系人"。
 - **冷启动时别在 onCreate 里弹对话框**：那一刻 LauncherUI 还可能被微信换掉，窗口 token 失效会抛 `BadTokenException`。挂起标记，等 `onActivityResumed(LauncherUI)` 再弹（这也顺带满足"资源与主题就绪"）。
 - **隐藏平台类也要走 `libs/stubs`**：`android.app.ActivityThread`（前后台判定与 `getTopMostActivity` 要用）不在 android.jar 的公开 API 里，直接 import 是 `Unresolved reference`，只能像宿主类那样放一份 compileOnly stub。同理 `com.tencent.wcdb.database.SQLiteDatabase`。
-- `--package-id 0x69` 是硬要求，`Startup` 启动时断言 `res_inject_success` 的包号不是 0x7f；不加就会在微信进程内解析不到自己的字符串资源。
+- **包号不能是 0x7f，也不能是 0x69**：`Startup` 启动时断言 `res_inject_success` 的包号不是 0x7f；不加 `--package-id` 就会在微信进程内解析不到自己的字符串资源。**0x69 实测也不够用**——微信自己还加载了一个同样声明 0x69 的包，而 AssetManager 解析一个 id 时是**把所有声称该 id 的包挨个试**的，于是我们约四分之一的字符串 id 落到了那个包的文件型条目上，`getString` 返回的是 `res/HQ.xml` 这种资源路径而不是文案（真机设置页截图可见）。现在用 **0x64**。要换包号，先看设置页每一行文字是不是中文。
 - P0 故意不 minify，因此 APK 约 26 MB。收口前要开 R8 + keep 规则压体积，同时给 xposed 入口、委托属性名（缓存键依赖它不被混淆改名）留好 keep 规则。
 - CI 只有一个 job（`build.yml`：`assembleRelease` + 四个 `KEYSTORE_*` secret，复用 WcS 的 `my-release-key.jks`）。取产物：`gh run download -R sherrys8/xhide -n xhide-apk`。
 

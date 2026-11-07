@@ -85,7 +85,10 @@ android {
         localeFilters += setOf("zh-rCN")
         // The settings UI is rendered inside WeChat's process, where the host already owns 0x7f;
         // module ids must live in a different package or they silently resolve to host resources.
-        additionalParameters += listOf("--allow-reserved-package-id", "--package-id", "0x69")
+        // 0x69 was not enough: WeChat also loads a package with that id, and AssetManager resolves an
+        // id by walking every package that claims it, so about a quarter of our string ids landed on
+        // that package's file-based entries and getString handed back paths like res/HQ.xml.
+        additionalParameters += listOf("--allow-reserved-package-id", "--package-id", "0x64")
     }
 
     buildFeatures {
