@@ -2,13 +2,16 @@ package dev.sherry.xhide.ui
 
 import android.content.Context
 import android.graphics.Color
+import android.os.Build
 import android.view.Window
 import androidx.activity.ComponentDialog
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
@@ -43,12 +46,41 @@ fun showComposeDialog(
         setContentView(
             ComposeView(context).apply {
                 setContent {
-                    XhideTheme {
+                    XhideTheme(hostAppearance = true) {
+                        val glass = Appearance.liquidGlass
+                        // Window.setBackgroundBlurRadius is not part of the public SDK on every
+                        // build. Reflection keeps this compilable; when it fails, the translucent
+                        // surface and highlight border below still carry the glass look.
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            LaunchedEffect(glass) {
+                                dialog.window?.let { w ->
+                                    runCatching {
+                                        w.javaClass
+                                            .getMethod("setBackgroundBlurRadius", Int::class.javaPrimitiveType)
+                                            .invoke(w, if (glass) 24 else 0)
+                                    }
+                                }
+                            }
+                        }
                         Surface(
-                            modifier = Modifier.wrapContentSize(),
+                            modifier = Modifier.wrapContentSize().then(
+                                if (glass) {
+                                    Modifier.border(
+                                        width = 1.dp,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+                                        shape = RoundedCornerShape(16.dp),
+                                    )
+                                } else {
+                                    Modifier
+                                }
+                            ),
                             shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 3.dp,
+                            color = if (glass) {
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.86f)
+                            } else {
+                                MaterialTheme.colorScheme.surface
+                            },
+                            tonalElevation = if (glass) 0.dp else 3.dp,
                         ) { content() }
                     }
                 }

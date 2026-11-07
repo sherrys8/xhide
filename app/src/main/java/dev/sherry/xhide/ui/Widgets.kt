@@ -1,5 +1,6 @@
 package dev.sherry.xhide.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val glass = Appearance.liquidGlass
     Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
         Text(
             title,
@@ -44,8 +46,22 @@ fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
         )
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-            modifier = Modifier.fillMaxWidth(),
+            color = if (glass) {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
+            modifier = Modifier.fillMaxWidth().then(
+                if (glass) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(20.dp),
+                    )
+                } else {
+                    Modifier
+                }
+            ),
         ) {
             Column(content = content)
         }
@@ -59,7 +75,7 @@ fun SwitchRow(
     initialChecked: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
-    var checked by remember { mutableStateOf(initialChecked) }
+    var checked by remember(initialChecked) { mutableStateOf(initialChecked) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -105,6 +121,10 @@ fun ValueRow(label: String, value: String, onClick: () -> Unit) {
 /**
  * Editing happens in a dialog whose cancel/confirm is the whole draft lifecycle: confirming writes
  * immediately, there is no page-level save button.
+ *
+ * The row's displayed value is held in local state and updated on save — the caller's `current` is
+ * a plain Prefs read with no snapshot key, so nothing would invalidate the parent and the row would
+ * keep showing the pre-edit value until the dialog was reopened.
  */
 @Composable
 fun TextEditRow(
@@ -115,10 +135,11 @@ fun TextEditRow(
     onSave: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    ValueRow(label = label, value = current, onClick = { open = true })
+    var shown by remember(current) { mutableStateOf(current) }
+    ValueRow(label = label, value = shown, onClick = { open = true })
 
     if (open) {
-        var draft by remember { mutableStateOf(current) }
+        var draft by remember(open) { mutableStateOf(shown) }
         Surface(
             shape = RoundedCornerShape(24.dp),
             tonalElevation = 6.dp,
@@ -145,6 +166,7 @@ fun TextEditRow(
                     TextButton(onClick = { open = false }) { Text("取消") }
                     Button(onClick = {
                         onSave(draft)
+                        shown = draft
                         open = false
                     }) { Text("确定") }
                 }

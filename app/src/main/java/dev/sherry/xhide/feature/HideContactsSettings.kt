@@ -24,6 +24,7 @@ import dev.sherry.xhide.ui.SwitchRow
 import dev.sherry.xhide.ui.TextEditRow
 import dev.sherry.xhide.ui.ValueRow
 import dev.sherry.xhide.core.Prefs
+import dev.sherry.xhide.ui.Appearance
 import dev.sherry.xhide.ui.DiagnosticsBlock
 import dev.sherry.xhide.ui.showComposeDialog
 
@@ -75,6 +76,24 @@ fun HideContactsSettings() {
                 key = "hide_settings_command",
                 default = SettingsEntryPoint.DEFAULT_SETTINGS_COMMAND,
                 placeholder = SettingsEntryPoint.DEFAULT_SETTINGS_COMMAND,
+            )
+            Text(
+                stringResource(R.string.settings_appearance_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 14.dp, bottom = 2.dp),
+            )
+            SwitchRow(
+                label = stringResource(R.string.setting_liquid_glass),
+                description = stringResource(R.string.setting_liquid_glass_desc),
+                initialChecked = Appearance.liquidGlass,
+                onChange = { Appearance.setLiquidGlass(it) },
+            )
+            SwitchRow(
+                label = stringResource(R.string.setting_monet_color),
+                description = stringResource(R.string.setting_monet_color_desc),
+                initialChecked = Appearance.monetColor,
+                onChange = { Appearance.setMonetColor(it) },
             )
             Text(
                 stringResource(R.string.settings_entry_hint),

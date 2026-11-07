@@ -80,6 +80,11 @@
     <string name="settings_feature_switch_desc">总开关。关掉后两个运行期状态都会复位，不会再隐藏任何人。</string>
     <string name="setting_settings_page_switch">设置页开关</string>
     <string name="setting_settings_page_switch_desc">如果打开这个开关，则在微信设置页显示这个xhide；关闭则不显示。</string>
+    <string name="settings_appearance_label">外观 · 仅本弹窗可设，模块 App 不显示</string>
+    <string name="setting_liquid_glass">液态玻璃</string>
+    <string name="setting_liquid_glass_desc">卡片与弹窗使用模糊背景 + 高光描边；关闭后为实心平面。</string>
+    <string name="setting_monet_color">莫奈取色</string>
+    <string name="setting_monet_color_desc">从系统壁纸提取色相生成整套配色；关闭后使用固定靛蓝。</string>
     <string name="settings_hide_list">配置隐藏列表</string>
     <string name="settings_hide_list_value">已选 %1$d 人</string>
     <string name="setting_settings_command">设置指令</string>
