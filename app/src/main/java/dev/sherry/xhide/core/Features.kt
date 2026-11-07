@@ -15,17 +15,17 @@ object Features {
         }
 
         DexResolve.resolve(applicable)
-        DexResolve.diagnostics(applicable).forEach { Logger.w(TAG, "dex: $it") }
+        val issues = DexResolve.diagnostics(applicable)
+        issues.forEach { Logger.w(TAG, "dex: $it") }
 
         applicable.filter { it.isEnabled }.forEach { it.start() }
         Logger.i(
             TAG,
-            "features total=${applicable.size} active=${applicable.count { it.isActive }} " +
-                "dexIssues=${DexResolve.diagnostics(applicable).size}"
+            "features total=${applicable.size} active=${applicable.count { it.isActive }} dexIssues=${issues.size}"
         )
     }
 
-    fun diagnostics(): List<String> = buildList {
+    fun diagnostics(): List<String> = buildList<String> {
         DexResolve.diagnostics(ALL).forEach { add("Dex $it") }
         ALL.filter { !it.appliesToCurrentProcess() }.forEach { add("${it.technicalId}: 当前进程不适用") }
         ALL.filter { it.appliesToCurrentProcess() && it.failure != null }
