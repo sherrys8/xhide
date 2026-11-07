@@ -119,25 +119,32 @@ object Hooks {
         var handled = false
             private set
 
-        override var result: Any? = null
+        // Two separate backing fields: if each setter wrote through the other property, assigning
+        // either one recursed forever and the first hooked call blew the 8MB stack in WeChat.
+        private var outcomeResult: Any? = null
+        private var outcomeThrowable: Throwable? = null
+
+        override var result: Any?
+            get() = outcomeResult
             set(value) {
-                field = value
-                throwable = null
+                outcomeResult = value
+                outcomeThrowable = null
                 handled = true
             }
 
-        override var throwable: Throwable? = null
+        override var throwable: Throwable?
+            get() = outcomeThrowable
             set(value) {
-                field = value
-                result = null
+                outcomeThrowable = value
+                outcomeResult = null
                 handled = true
             }
 
         override var extra: Any? = null
 
         fun adopt(result: Any?, throwable: Throwable?) {
-            this.result = result
-            this.throwable = throwable
+            outcomeResult = result
+            outcomeThrowable = throwable
             handled = false
         }
     }
