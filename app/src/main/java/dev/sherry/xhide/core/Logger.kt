@@ -80,13 +80,14 @@ object Logger {
     }
 
     private fun writeBatch(batch: List<Record>) {
-        val mustFlush = batch.any { it.level == "W" || it.level == "E" }
         for (record in batch) {
             val current = writerFor(record.at.toLocalDate()) ?: continue
             runCatching { current.append(format(record)) }
         }
         reportDropped()
-        if (mustFlush) runCatching { writer?.flush() }
+        // Flush every batch: an info-only session must still be readable in the file while the
+        // process is alive, not only after something went wrong.
+        runCatching { writer?.flush() }
     }
 
     private fun format(record: Record): String = buildString {
