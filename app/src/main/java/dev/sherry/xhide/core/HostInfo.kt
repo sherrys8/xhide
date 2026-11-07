@@ -1,6 +1,5 @@
 package dev.sherry.xhide.core
 
-import android.annotation.SuppressLint
 import android.app.Application
 import android.content.pm.PackageInfo
 import android.os.Build
@@ -27,8 +26,6 @@ object HostInfo {
         }
     }
 
-    @SuppressLint("QueryPermissionsNeeded")
-    @Suppress("DEPRECATION")
     private val packageInfo: PackageInfo by lazy {
         application.packageManager.getPackageInfo(packageName, 0)
     }

@@ -13,6 +13,7 @@ import dev.sherry.xhide.core.Logger
 import dev.sherry.xhide.core.ProcessType
 import dev.sherry.xhide.core.hookAfter
 import org.lsposed.hiddenapibypass.HiddenApiBypass
+import java.lang.reflect.Modifier
 
 /**
  * Waits until the host Application exists before doing anything: prefs, resources and hooks all need
@@ -40,13 +41,14 @@ object Startup {
 
         "com.tencent.mm.app.Application".toClass(initialClassLoader).reflekt()
             .firstMethod { name = "attachBaseContext" }
-            .self.hookAfter { param ->
-                val hostClassLoader = (param.thisObject as Context).classLoader
+            .self.hookAfter {
+                val hostClassLoader = (thisObject as Context).classLoader
 
                 "android.app.Instrumentation".toClass(hostClassLoader).reflekt()
                     .firstMethod { name = "callApplicationOnCreate" }
-                    .self.hookAfter { createParam ->
-                        runCatching { startup(createParam.args[0] as Application, modulePath, hostClassLoader) }
+                    .self.hookAfter {
+                        val application = args[0] as Application
+                        runCatching { startup(application, modulePath, hostClassLoader) }
                             .onFailure { Logger.e(TAG, "startup failed", it) }
                     }
             }
@@ -92,13 +94,25 @@ object Startup {
             initialized = true
         }
 
+    /**
+     * Resolves the sqlite wrapper entry using WcS's verified anchor set. It proves the native DexKit
+     * library, class-loader driven dex enumeration, and that the host anchors P2 depends on are all
+     * still visible on this WeChat build.
+     */
     private fun verifyDexBridge() {
         runCatching {
             val matches = Dex.use { bridge ->
-                bridge.findClass { matcher { name("com.tencent.mm.ui.LauncherUI") } }.size
+                bridge.findMethod {
+                    matcher {
+                        modifiers = Modifier.PUBLIC
+                        usingEqStrings("sql is null ", "DB IS CLOSED ! {%s}")
+                        paramTypes("java.lang.String", "java.lang.String[]", "int")
+                        returnType("android.database.Cursor")
+                    }
+                }.size
             }
             BootReport.dexBridgeMatches = matches
-            Logger.i(TAG, "dex bridge ok, LauncherUI matches=$matches, native=${NativeLibraries.status}")
+            Logger.i(TAG, "dex bridge ok, sqlite wrapper matches=$matches, native=${NativeLibraries.status}")
         }.onFailure {
             BootReport.failure = it.message ?: it::class.java.simpleName
             Logger.e(TAG, "dex bridge unavailable", it)

@@ -44,7 +44,7 @@ object SettingsEntryPoint {
 
     private fun hookLabel(name: String, method: Method): String {
         val ok = runCatching {
-            method.hookAfter { param -> maybeOpen(param.thisObject as? Activity) }
+            method.hookAfter { maybeOpen(thisObject as? Activity) }
         }.isSuccess
         Logger.d(TAG, "$name hook installed=$ok")
         return "$name=${if (ok) "已挂" else "挂载失败"}"

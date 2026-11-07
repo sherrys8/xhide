@@ -25,7 +25,7 @@ interface DexOwner {
  * A Dex-resolved host member with a stable build-time key: the property name. Cache entries and
  * diagnostics are both addressed by it, so it must never be derived from a runtime class name.
  */
-sealed class BaseDexDelegate internal constructor(internal val key: String) {
+sealed class BaseDexDelegate protected constructor(internal val key: String) {
     internal lateinit var owner: DexOwner
 
     var diagnostic = DexDiagnostic(DexStatus.PENDING)
