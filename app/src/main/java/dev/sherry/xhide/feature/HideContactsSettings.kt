@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.sherry.xhide.R
+import dev.sherry.xhide.boot.SettingsEntryPoint
 import dev.sherry.xhide.ui.ContactPickerScreen
 import dev.sherry.xhide.ui.Section
 import dev.sherry.xhide.ui.SwitchRow
@@ -62,6 +63,18 @@ fun HideContactsSettings() {
                 label = stringResource(R.string.settings_hide_list),
                 value = stringResource(R.string.settings_hide_list_value, HideContacts.hiddenContacts.size),
                 onClick = { pickingList = true },
+            )
+            StringRow(
+                label = stringResource(R.string.setting_settings_command),
+                key = "hide_settings_command",
+                default = SettingsEntryPoint.DEFAULT_SETTINGS_COMMAND,
+                placeholder = SettingsEntryPoint.DEFAULT_SETTINGS_COMMAND,
+            )
+            Text(
+                stringResource(R.string.settings_entry_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
 

@@ -77,6 +77,8 @@
     <string name="settings_feature_switch_desc">总开关。关掉后两个运行期状态都会复位，不会再隐藏任何人。</string>
     <string name="settings_hide_list">配置隐藏列表</string>
     <string name="settings_hide_list_value">已选 %1$d 人</string>
+    <string name="setting_settings_command">设置指令</string>
+    <string name="settings_entry_hint">在任意聊天的输入框里打这条指令，就能在微信内打开本页，不必回模块 App。</string>
     <string name="settings_timing">隐藏时机</string>
     <string name="setting_hide_on_leave">离开微信时隐藏</string>
     <string name="setting_hide_on_leave_desc">切到别的应用或按 Home 后进入隐藏态，回前台不自动恢复。</string>

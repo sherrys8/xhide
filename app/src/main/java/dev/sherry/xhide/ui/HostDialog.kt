@@ -24,13 +24,13 @@ fun showComposeDialog(
     directlyDismissable: Boolean = true,
     dismissOnTouchOutside: Boolean = directlyDismissable,
     content: @Composable () -> Unit,
-) {
+): ComponentDialog {
     val dialog = ComponentDialog(
         context,
         android.R.style.Theme_DeviceDefault_Light_Dialog_NoActionBar_MinWidth,
     )
 
-    dialog.apply {
+    return dialog.apply {
         window?.apply {
             requestFeature(Window.FEATURE_NO_TITLE)
             setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
