@@ -132,6 +132,14 @@ object SettingsPage : Service() {
 
     private lateinit var entryClass: Class<*>
 
+    /**
+     * `createInstance` needs a `Class<T>` with T : Any, and the delegate's `clazz` is a declared
+     * star projection, so the one constructor we call has to go through a typed handle.
+     */
+    private val locationClass: Class<Any>
+        @Suppress("UNCHECKED_CAST")
+        get() = classSettingLocation.clazz as Class<Any>
+
     private var contextGetString: HookHandle? = null
     private var resourceHelperGetString: HookHandle? = null
 
@@ -204,7 +212,7 @@ object SettingsPage : Service() {
                 nameOfLevel -> 1
                 nameOfClick -> SettingsEntryPoint.showSettings(args?.get(0) as Activity)
                 nameOfKey -> ENTRY_KEY
-                nameOfSettingLocation -> classSettingLocation.createInstance(
+                nameOfSettingLocation -> locationClass.createInstance(
                     SettingGroupMain::class.java,
                     SettingAdditionHeaderSearch::class.java,
                 )
@@ -235,7 +243,7 @@ object SettingsPage : Service() {
         SettingGroupPersonalInfo::class.java.reflekt()
             .firstMethod { returnType = classSettingLocation.clazz }
             .self.hookBefore {
-                result = classSettingLocation.createInstance(SettingGroupMain::class.java, entryClass)
+                result = locationClass.createInstance(SettingGroupMain::class.java, entryClass)
             }
     }
 
