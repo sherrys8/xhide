@@ -98,6 +98,9 @@ object SettingsEntryPoint {
         if (!pendingOpen) return
         if (activity.isFinishing) return
         pendingOpen = false
+        // Worth a line: without it "the extra never reached a hook" and "the dialog was drawn behind
+        // another WeChat page" look identical from the log.
+        Logger.i(TAG, "opening settings over ${activity.javaClass.simpleName}")
         runCatching { showHideContactsSettings(activity) }
             .onFailure { Logger.e(TAG, "settings dialog failed", it) }
     }
