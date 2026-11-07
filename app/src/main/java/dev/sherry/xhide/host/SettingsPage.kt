@@ -6,7 +6,6 @@ import androidx.annotation.Keep
 import com.android.dx.stock.ProxyBuilder
 import com.tencent.mm.plugin.setting.ui.setting_new.base.BaseSettingPrefUI
 import com.tencent.mm.plugin.setting.ui.setting_new.base.BaseSettingUI
-import com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingAdditionHeaderSearch
 import com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupAccountInfo
 import com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupMain
 import com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupPersonalInfo
@@ -41,6 +40,13 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * Titles are answered through negative resource ids intercepted in getString, because the host only
  * ever asks for a text by id and 0x69 ids are not in its table.
+ *
+ * The row anchors itself in front of the personal-info group by declaration only. Rewriting
+ * SettingGroupPersonalInfo's own location instead — the trick this used to ship with — is a single
+ * overwrite slot, and WcS's 设置模块入口 claims exactly the same slot (parentGroup=SettingGroupMain,
+ * frontItem=SettingAdditionHeaderSearch + the same PersonalInfo rewrite). With both modules enabled
+ * the later hook won and the other row vanished, so the anchor moved here and the shared slot was
+ * left to WcS.
  *
  * Every delegate here is allowFailure: the modern settings page is a compatibility path, and a host
  * without it should show no row instead of losing the module — the entry still works through the
@@ -214,7 +220,7 @@ object SettingsPage : Service() {
                 nameOfKey -> ENTRY_KEY
                 nameOfSettingLocation -> locationClass.createInstance(
                     SettingGroupMain::class.java,
-                    SettingAdditionHeaderSearch::class.java,
+                    SettingGroupPersonalInfo::class.java,
                 )
 
                 nameOfNameResId -> titleResId
@@ -237,13 +243,6 @@ object SettingsPage : Service() {
                 generated.reflekt().firstConstructor().self.hookAfter {
                     ProxyBuilder.setInvocationHandler(thisObject, handler)
                 }
-            }
-
-        // The next group is told to sit behind ours, which is what actually puts the row in the list.
-        SettingGroupPersonalInfo::class.java.reflekt()
-            .firstMethod { returnType = classSettingLocation.clazz }
-            .self.hookBefore {
-                result = locationClass.createInstance(SettingGroupMain::class.java, entryClass)
             }
     }
 

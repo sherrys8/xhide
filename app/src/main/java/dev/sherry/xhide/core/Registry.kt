@@ -1,8 +1,9 @@
 package dev.sherry.xhide.core
 
+import dev.sherry.xhide.feature.HideContacts
+import dev.sherry.xhide.feature.HideContactsNotifications
 import dev.sherry.xhide.host.Conversation
 import dev.sherry.xhide.host.Database
-import dev.sherry.xhide.feature.HideContacts
 import dev.sherry.xhide.host.InputBar
 import dev.sherry.xhide.host.SettingsPage
 
@@ -13,7 +14,7 @@ object Registry {
     val SERVICES: List<Service> = listOf(Database, Conversation, InputBar, SettingsPage)
 
     /** User-facing behaviour, each with its own switch. */
-    val FEATURES: List<Feature> = listOf(HideContacts)
+    val FEATURES: List<Feature> = listOf(HideContacts, HideContactsNotifications)
 
     val ALL: List<DexOwner> get() = SERVICES + FEATURES
 }

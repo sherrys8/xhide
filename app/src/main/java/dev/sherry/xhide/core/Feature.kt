@@ -32,8 +32,11 @@ abstract class Feature(
     /**
      * Hooks are only removed for what was installed here; a listener registered into another
      * subsystem stays alive and must self-check [isActive]. Teardown is deliberately incomplete.
+     *
+     * Internal rather than protected: the per-surface installers are file-level extension functions
+     * of the feature, and extensions have no access to protected members.
      */
-    protected fun track(handle: HookHandle): HookHandle = handle.also { hooks += it }
+    internal fun track(handle: HookHandle): HookHandle = handle.also { hooks += it }
 
     internal fun start() {
         if (isActive) return

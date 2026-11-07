@@ -142,19 +142,132 @@ fun HideContactsSettings() {
             )
         }
 
-        // Surface switches appear per group as each surface is implemented, so no control here can
-        // ever be decoration.
-        Section(stringResource(R.string.settings_surfaces)) {
+        // One switch per hidden surface, grouped exactly like the reference document's settings
+        // page. Switches are read from prefs at composition and written through on change; the
+        // hook bodies re-read them per invocation, so a flip applies on the next render.
+        SurfaceGroup.entries.forEach { group ->
+            Section(stringResource(group.titleRes)) {
+                HideSurface.entries.filter { it.group == group }.forEach { surface ->
+                    SwitchRow(
+                        label = stringResource(surface.labelRes),
+                        description = surface.descriptionRes?.let { stringResource(it) },
+                        initialChecked = surfaceOn(surface),
+                        onChange = { setSurfaceOn(surface, it) },
+                    )
+                    if (surface == HideSurface.VOIP) {
+                        SwitchRow(
+                            label = stringResource(R.string.setting_voip_auto_reject),
+                            description = stringResource(R.string.setting_voip_auto_reject_desc),
+                            initialChecked = HideContacts.autoRejectVoip,
+                            onChange = { HideContacts.autoRejectVoip = it },
+                        )
+                    }
+                }
+            }
+        }
+
+        SchedulesSection()
+
+        DiagnosticsBlock()
+    }
+}
+
+@Composable
+private fun SchedulesSection() {
+    var schedules by remember { mutableStateOf(HideContactsSchedule.schedules) }
+
+    Section(stringResource(R.string.settings_schedules)) {
+        if (schedules.isEmpty()) {
             Text(
-                stringResource(R.string.settings_surfaces_pending),
+                stringResource(R.string.schedule_none),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
 
-        DiagnosticsBlock()
+        schedules.forEach { schedule ->
+            SwitchRow(
+                label = scheduleTitle(schedule),
+                initialChecked = schedule.enabled,
+                onChange = { enabled ->
+                    schedules = HideContactsSchedule.mutate { list ->
+                        list.map { if (it.id == schedule.id) it.copy(enabled = enabled) else it }
+                    }
+                },
+            )
+            ValueRow(
+                label = stringResource(R.string.schedule_delete),
+                value = when (schedule.action) {
+                    HideScheduleAction.SHOW -> stringResource(R.string.schedule_action_show)
+                    HideScheduleAction.HIDE -> stringResource(R.string.schedule_action_hide)
+                },
+                onClick = {
+                    schedules = HideContactsSchedule.mutate { list -> list.filterNot { it.id == schedule.id } }
+                },
+            )
+        }
+
+        TextEditRow(
+            label = stringResource(R.string.schedule_action_show),
+            current = "",
+            placeholder = stringResource(R.string.schedule_time_placeholder),
+            onSave = { input ->
+                parseMinuteOfDay(input)?.let { minute ->
+                    schedules = HideContactsSchedule.mutate { list ->
+                        list + HideSchedule(
+                            id = newHideScheduleId(),
+                            action = HideScheduleAction.SHOW,
+                            kind = HideScheduleKind.REPEATING,
+                            minuteOfDay = minute,
+                        )
+                    }
+                }
+            },
+        )
+        TextEditRow(
+            label = stringResource(R.string.schedule_action_hide),
+            current = "",
+            placeholder = stringResource(R.string.schedule_time_placeholder),
+            onSave = { input ->
+                parseMinuteOfDay(input)?.let { minute ->
+                    schedules = HideContactsSchedule.mutate { list ->
+                        list + HideSchedule(
+                            id = newHideScheduleId(),
+                            action = HideScheduleAction.HIDE,
+                            kind = HideScheduleKind.REPEATING,
+                            minuteOfDay = minute,
+                        )
+                    }
+                }
+            },
+        )
+        Text(
+            stringResource(R.string.schedule_add_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        )
     }
+}
+
+private fun scheduleTitle(schedule: HideSchedule): String = when (schedule.kind) {
+    HideScheduleKind.REPEATING ->
+        "%1$02d:%2$02d".format(schedule.minuteOfDay / 60, schedule.minuteOfDay % 60)
+            .let { "每天 $it" }
+    HideScheduleKind.ONCE ->
+        java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
+            .format(java.util.Date(schedule.atEpochMillis))
+            .let { "一次 $it" }
+}
+
+/** "HH:mm" -> minuteOfDay, or null when the input is not a valid time of day. */
+private fun parseMinuteOfDay(input: String): Int? {
+    val match = Regex("""^(\d{1,2}):(\d{2})$""").find(input.trim()) ?: return null
+    val hour = match.groupValues[1].toInt()
+    val minute = match.groupValues[2].toInt()
+    if (hour !in 0..23 || minute !in 0..59) return null
+    return hour * 60 + minute
 }
 
 @Composable

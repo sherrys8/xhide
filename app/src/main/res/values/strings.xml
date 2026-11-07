@@ -97,5 +97,37 @@
     <string name="setting_hide_hint">恢复隐藏后的提示文案</string>
     <string name="setting_hint_placeholder">留空用内置文案，{command} 会换成对面那条指令</string>
     <string name="settings_surfaces">隐藏面</string>
-    <string name="settings_surfaces_pending">各隐藏面的开关会随对应实现逐组出现，目前还没有可拨的面。</string>
+    <string name="settings_group_conversations">会话与消息</string>
+    <string name="settings_group_contacts">通讯录与搜索</string>
+    <string name="settings_group_moments">朋友圈与视频号</string>
+    <string name="settings_group_others">其他入口</string>
+    <string name="settings_group_call">通话</string>
+    <string name="settings_group_access">访问控制</string>
+
+    <!-- 通话 -->
+    <string name="setting_voip_auto_reject">自动拒绝音视频通话</string>
+    <string name="setting_voip_auto_reject_desc">配合「音视频通话」面使用：本机不响不显示，并代替你拒接，对方会看到已拒绝。</string>
+
+    <!-- 微信团队提醒 -->
+    <string name="contacts_hide_alert_title">微信团队</string>
+    <string name="contacts_hide_alert_body">你收到了一条新消息</string>
+    <string name="contacts_hide_alert_channel">xhide提醒</string>
+
+    <!-- 访问控制 -->
+    <string name="contacts_hide_not_a_friend">当前联系人未添加到通讯录</string>
+    <string name="contacts_hide_request_sent">已发送</string>
+
+    <!-- 定时显示/隐藏 -->
+    <string name="settings_schedules">定时</string>
+    <string name="schedule_none">还没有定时项。添加一条每天定点切换显示状态。</string>
+    <string name="schedule_add">添加定时</string>
+    <string name="schedule_add_hint">格式 HH:mm，例如 23:30；动作二选一。</string>
+    <string name="schedule_time_placeholder">HH:mm</string>
+    <string name="schedule_action_show">到点显示</string>
+    <string name="schedule_action_hide">到点隐藏</string>
+    <string name="schedule_invalid_time">时间格式不对，请用 HH:mm</string>
+    <string name="schedule_delete">删除</string>
+    <string name="schedule_repeating_daily">每天 %1$s</string>
+    <string name="schedule_once_at">一次 %1$s</string>
+    <string name="schedule_saved">已保存，下一次触发时间已重新计算</string>
 </resources>

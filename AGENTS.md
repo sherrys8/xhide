@@ -21,6 +21,9 @@
 - 严格 Dex 委托保持 WCS 的 fail-closed：任一严格委托解析失败 ⇒ 该功能整体不启动，并在设置页「诊断」区列出未解析项（新模块没有 WCS 的 Dex 修复弹窗，静默失效不可接受）。
 - 不搬的东西：KSP 全功能注册表、SafeMode、云端 Dex 报告、i18n 子系统（仅 zh）、`ContactSelectors`+`ConversationAggregation`+`ConversationGrouping`（名单选择页自己写 `rcontact` 查询）、zygisk/rust/go/proot/扩展包/scripta/arsc 补丁。
 - 与 WcS 同装时会双份改写会话列表等同一条查询。**测试期在 WcS 里关掉「隐藏联系人」**。
+- **设置页入口与 WcS 的「设置模块入口」抢槽，已修**（2026-11-07 真机确认 + 日志定性）：WcS 的落点是 `parentGroup=SettingGroupMain, frontItem=SettingAdditionHeaderSearch`，并且两边都 hookBefore 覆写 `SettingGroupPersonalInfo` 的 location——那是个单槽位，后注册者覆盖前者，两模块同装只剩一行、下面整列不渲染。xhide 的修法：**不再碰 PersonalInfo 的 location**，自己那行纯声明式锚到 `frontItem=SettingGroupPersonalInfo`（`SettingsPage.buildEntryClass`）。两个模块同装时各占各的锚点，可以共存；不要改回去。
+- **通知抑制是独立 Feature（main+push）**：`HideContactsNotifications`，`defaultEnabled=true`、不出现在设置页；判活全读 MMKV（`Prefs` 是 MULTI_PROCESS 模式，:push 可读），不碰 `temporarilyShown`。渠道名 `xhide_hidden_alert`、通知 id `0x5AC6`。
+- **provider 级 API 不搬**（WcS 的 `WeContactPrefsScreenApi`/`WeStartActivityApi`）：前者只有 click-gate 兜底一个消费者，xhide 按注释写明降级方向（行藏不掉就可见可点）；后者的两条 `startActivity` 钩子直接内联在 `HideContactsBlock`。
 - **入口只有 libxposed 一条**（`META-INF/xposed/{module.prop,java_init.list,scope.list}` + `Entry : XposedModule`），没有 `assets/xposed_init`。这是按 WcS `standard` flavor 的做法选的方案（libxposed 规范方向、`staticScope` 少一步手勾作用域），**不是因为 legacy 入口不工作**：真机上带 `assets/xposed_init` 的那版 APK 确实注入过微信主进程和 `:appbrand*`。
 - 判断"有没有注入"只看模块自己的日志（`logcat` 里的 `xhide/Startup: attached process=...`）。`/data/adb/lspd/config/modules_config.db` 在这台机器上**不是当前注册表**，grep 不到包名不代表没注册——我犯过一次这个误判，别再拿它当依据。
 - 产品名一律 **xhide**（`BuildConfig.TAG`、logcat 前缀 `xhide/…`、日志目录 `/storage/emulated/0/Android/data/com.tencent.mm/xhide/logs/`），不要写「微信密友」。
@@ -53,3 +56,10 @@
 ## 分期
 
 P0 骨架与引导 → P1 状态机与名单 → P2 SQL 通路 → P3 装配层 → P4 朋友圈与红点 → P5 通话与通知 → P6 访问控制 → P7 定时 → P8 逐条对齐审计。P0 不通，后面全废。
+
+## 移植进度（2026-11-07 晚，代码落盘、未提交、未过 CI）
+
+- **P2~P7 已全部按 WCS 分支 `d75ee97c` 移植**：SqlRules（10 条 wrapper 规则 + FTS + 朋友圈 feed/评论改写，判据一字不差）、Lists/Search（MvvmList、群成员、收藏、视频号点赞、标签存储层、FTS 段+行视图、两个 FTS 任务）、Moments（红点 KV 68377、D0/d1 双链 strip、详情页三腿、分组徽标谓词）、ExtraSurfaces（最近转发两腿、存储空间 notifyDataSetChanged、状态重建）、Voip（VoIPMP 四钩 + multitalk + 记录三条 + legacy 栈）、Notifications（dealNotify + LightPush，独立 Feature）、Profile（行开关 + 验证页拦截）、Block（startActivity 内联 + onCreate finish）、Schedule（AlarmManager + catch-up，kotlinx-serialization）。
+- **这批代码没编译过**：本机 SDK 只有 android-34，compileSdk=37 装不了平台；CI 是唯一编译判据。第一次 push 前把 P8 审计当代码评审做一遍。
+- 设置页 28 面开关已按 SurfaceGroup 分组接线；定时 UI 是极简版（每天 HH:mm + SHOW/HIDE，ONCE 只有存储层支持、无 UI）。
+- 已知降级：Profile 的 click-gate（WeContactPrefsScreenApi）没搬；ScheduleUi 的 527 行编辑器没搬；`FTS5MetaSOSHistory` 等越界面明确不在范围。

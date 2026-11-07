@@ -85,12 +85,21 @@ object Conversation : Service() {
      * Declared on ConversationStorage's *superclass*, so the name is taken from Dex metadata rather
      * than assumed. Absent on some builds, which only costs the refresh, not the correctness.
      */
-    private val methodNotifyConversationChanged by dexMethod(allowFailure = true) {
+    val methodNotifyConversationChanged by dexMethod(allowFailure = true) {
         matcher {
             declaredClass(classConversationStorage.clazz.superclass.name)
             paramCount = 3
             paramTypes("int", classConversationStorage.clazz.superclass.name, "java.lang.Object")
             returnType(Void.TYPE)
+        }
+    }
+
+    /** `ConversationStorage.updateUnreadByTalker(String)` — zeroes the unread count and marks the
+     *  messages read. A real, irreversible database write: only the 未读角标 surface may call it. */
+    private val methodUpdateUnreadByTalker by dexMethod(allowFailure = true) {
+        matcher {
+            declaredClass(classConversationStorage.clazz.name)
+            usingEqStrings("MicroMsg.ConversationStorage", "updateUnreadByTalker %s")
         }
     }
 
@@ -130,6 +139,13 @@ object Conversation : Service() {
      */
     fun reloadConversations() {
         mainHandler.post { notifyConversationChanged("", EVENT_FULL_RELOAD) }
+    }
+
+    fun markAsRead(talker: String) {
+        if (!methodUpdateUnreadByTalker.isResolved) return
+        runCatching { methodUpdateUnreadByTalker.method.invoke(conversationStorage, talker) }
+            .onSuccess { Logger.d(TAG, "marked $talker as read") }
+            .onFailure { Logger.w(TAG, "exception while updating unread count for $talker", it) }
     }
 
     private fun notifyConversationChanged(talker: String, eventType: Int) {

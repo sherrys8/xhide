@@ -1,14 +1,18 @@
 package dev.sherry.xhide.host
 
+import android.content.ContentValues
 import android.database.Cursor
+import android.os.CancellationSignal
 import com.tencent.wcdb.database.SQLiteDatabase
 import dev.ujhhgtg.reflekt.reflekt
 import dev.sherry.xhide.core.Logger
 import dev.sherry.xhide.core.Service
 import dev.sherry.xhide.core.hookAfter
+import dev.sherry.xhide.core.hookBefore
 import dev.sherry.xhide.core.dexClass
 import dev.sherry.xhide.core.dexMethod
 import java.lang.reflect.Modifier
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * The host's main database.
@@ -64,12 +68,107 @@ object Database : Service() {
 
     val isReady: Boolean get() = ::db.isInitialized
 
+    // ── query / insert listeners ────────────────────────────────────────────────────────────
+    //
+    // The host has two WCDB entry classes and neither delegates to the other, so a statement only
+    // ever dispatches once — but a feature that hooks just one of them silently misses whole
+    // libraries: Moments reads go through the compat class while global search (FTS) goes through
+    // the database class. Both read chokepoints are therefore always installed.
+
+    fun interface QueryListener {
+        /**
+         * SQL text only: bind arguments can carry the very contact a surface wants to veto (FTS
+         * `… WHERE aux_index=?`), which is structurally unreachable here — such surfaces filter at
+         * their assembly point instead.
+         */
+        fun onQuery(sql: String): String?
+    }
+
+    fun interface InsertListener {
+        fun onInsert(table: String, values: ContentValues)
+    }
+
+    private val queryListeners = CopyOnWriteArrayList<QueryListener>()
+    private val insertListeners = CopyOnWriteArrayList<InsertListener>()
+
+    fun addQueryListener(listener: QueryListener) {
+        queryListeners.add(listener)
+    }
+
+    fun removeQueryListener(listener: QueryListener) {
+        queryListeners.remove(listener)
+    }
+
+    fun addInsertListener(listener: InsertListener) {
+        insertListeners.add(listener)
+    }
+
+    fun removeInsertListener(listener: InsertListener) {
+        insertListeners.remove(listener)
+    }
+
+    /** Compat entry: the 2-arg rawQuery delegates into this 3-arg one, so one hook covers it all. */
+    private fun hookCompatQuery() {
+        com.tencent.wcdb.compat.SQLiteDatabase::class.reflekt()
+            .firstMethod {
+                name = "rawQuery"
+                parameters(String::class, Array<Any>::class, CancellationSignal::class)
+            }
+            .hookBefore {
+                if (queryListeners.isEmpty()) return@hookBefore
+                val sql = args[0] as? String ?: return@hookBefore
+                var currentSql = sql
+                queryListeners.forEach { listener ->
+                    listener.onQuery(currentSql)?.let { currentSql = it }
+                }
+                if (currentSql != sql) args[0] = currentSql
+            }
+    }
+
+    /** Database entry: rawQuery / query / queryWithFactory all funnel into the 5-arg overload. */
+    private fun hookCoreQuery() {
+        SQLiteDatabase::class.reflekt()
+            .firstMethod {
+                name = "rawQueryWithFactory"
+                parameterCount = 5
+            }
+            .hookBefore {
+                if (queryListeners.isEmpty()) return@hookBefore
+                val sql = args[1] as? String ?: return@hookBefore
+                var currentSql = sql
+                queryListeners.forEach { listener ->
+                    listener.onQuery(currentSql)?.let { currentSql = it }
+                }
+                if (currentSql != sql) args[1] = currentSql
+            }
+    }
+
+    private fun hookInsert() {
+        SQLiteDatabase::class.reflekt()
+            .firstMethod {
+                name = "insertWithOnConflict"
+                parameters(String::class, String::class, ContentValues::class, Int::class)
+            }
+            .hookAfter {
+                if (insertListeners.isEmpty()) return@hookAfter
+                val table = args[0] as? String ?: return@hookAfter
+                val values = args[2] as? ContentValues ?: return@hookAfter
+                insertListeners.forEach { listener ->
+                    runCatching { listener.onInsert(table, values) }
+                        .onFailure { Logger.e(TAG, "insert dispatch failed for $table", it) }
+                }
+            }
+    }
+
     override fun install() {
         methodGetStorage.method.hookAfter {
             if (::db.isInitialized) return@hookAfter
             val storageObj = result ?: return@hookAfter
             initializeDatabase(storageObj)
         }
+        hookCompatQuery()
+        hookCoreQuery()
+        hookInsert()
         Logger.d(TAG, "waiting for the host to open its database")
     }
 
