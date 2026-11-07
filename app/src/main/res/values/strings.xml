@@ -26,4 +26,47 @@
     <string name="diag_not_injected">未注入</string>
     <string name="diag_dex_available">已解析</string>
     <string name="diag_dex_unavailable">未解析（查询时隐藏不可用）</string>
+
+    <!-- 隐藏面开关 -->
+    <string name="surface_conversations">会话列表</string>
+    <string name="surface_unread">未读角标</string>
+    <string name="surface_mute">自动免打扰</string>
+    <string name="surface_notifications">消息通知</string>
+    <string name="surface_home_dot">会话列表标题栏红点</string>
+    <string name="surface_team_summary">微信团队提醒</string>
+    <string name="surface_pat">拍一拍</string>
+    <string name="surface_contacts">通讯录</string>
+    <string name="surface_contact_label">通讯录标签</string>
+    <string name="surface_new_friends">新的朋友</string>
+    <string name="surface_group_members">群成员列表</string>
+    <string name="surface_search">全局搜索</string>
+    <string name="surface_moments">朋友圈消息</string>
+    <string name="surface_moments_inline">朋友圈互动</string>
+    <string name="surface_group_icon">朋友圈分组图标</string>
+    <string name="surface_discover">发现页红点</string>
+    <string name="surface_finder_like">视频号点赞</string>
+    <string name="surface_favorites">收藏</string>
+    <string name="surface_exdevice">微信运动</string>
+    <string name="surface_recent_forward">最近转发</string>
+    <string name="surface_storage_manage">存储空间管理</string>
+    <string name="surface_status">状态</string>
+    <string name="surface_voip">音视频通话</string>
+    <string name="surface_block_chat">禁止进入聊天</string>
+    <string name="surface_block_profile">禁止查看资料</string>
+    <string name="surface_profile_stranger">资料模拟非好友</string>
+    <string name="surface_block_friend_request">拦截提交加好友</string>
+    <string name="surface_profile_moments_entry">隐藏资料页朋友圈入口</string>
+
+    <!-- 破坏性代价必须写在开关旁边 -->
+    <string name="surface_unread_desc">这一面靠把会话标成已读实现，被清掉的未读事后无法还原。想保留那条已收到的消息痕迹就别开。</string>
+    <string name="surface_mute_desc">加入名单时立刻开免打扰；从名单里取消不会还原原来的免打扰状态。</string>
+    <string name="surface_pat_desc">来自隐藏联系人的拍一拍会被直接丢弃：那一行根本不落库，也不摘要、不置顶。</string>
+    <string name="surface_contact_label_desc">标签成员改在存储层筛，代价是按标签群发时隐藏联系人也收不到。</string>
+    <string name="surface_voip_desc">只开这一面是本机不响不显示，对方仍会响到 60 秒超时；要自动拒接，请同时打开「自动拒绝音视频通话」。</string>
+
+    <!-- 输入栏指令的提示 -->
+    <string name="contacts_hide_already_shown">已经在显示了</string>
+    <string name="contacts_hide_shown_command_hint">密友已临时显示，输入 %1$s 可重新隐藏</string>
+    <string name="contacts_hide_nothing_to_restore">现在没有临时显示</string>
+    <string name="contacts_hide_restored">已恢复隐藏，输入 %1$s 可重新显示</string>
 </resources>

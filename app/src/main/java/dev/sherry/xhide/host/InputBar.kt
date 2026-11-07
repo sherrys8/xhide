@@ -42,6 +42,33 @@ object InputBar : Service() {
     var currentTalker: String = ""
         private set
 
+    /** Fires when WeChat binds a footer to a conversation, i.e. when a chat is opened. */
+    fun interface TalkerListener {
+        fun onTalkerChanged(talker: String)
+    }
+
+    private val talkerListeners = CopyOnWriteArrayList<TalkerListener>()
+
+    /** footer -> the editable field found by shape, kept so a command can clear the box. */
+    private val editFields = WeakHashMap<Any, Any>()
+
+    fun addTalkerListener(listener: TalkerListener) {
+        talkerListeners.addIfAbsent(listener)
+    }
+
+    fun removeTalkerListener(listener: TalkerListener) {
+        talkerListeners.remove(listener)
+    }
+
+    /**
+     * The typed command fires from afterTextChanged, so it must be erased before it can ever be
+     * sent. The field's declared type is an obfuscated interface, but the runtime object is an
+     * EditText, which is what this cast relies on.
+     */
+    fun clearText(footer: Any) {
+        (editFields[footer] as? android.widget.EditText)?.setText("")
+    }
+
     fun addListener(listener: Listener) {
         listeners.addIfAbsent(listener)
     }
@@ -89,13 +116,22 @@ object InputBar : Service() {
                         }
                     })
 
+                editFields[footer] = field
                 Logger.d(TAG, "attached text watcher to ${field.javaClass.name}")
             }
 
         footerClass.reflekt()
             .firstMethod { name = "setUserName" }.self.hookAfter {
                 val talker = args[0] as? String
-                if (!talker.isNullOrEmpty()) currentTalker = talker
+                if (talker.isNullOrEmpty()) return@hookAfter
+                currentTalker = talker
+                talkerListeners.forEach { listener ->
+                    try {
+                        listener.onTalkerChanged(talker)
+                    } catch (error: Throwable) {
+                        Logger.e(TAG, "talker listener failed", error)
+                    }
+                }
             }
     }
 }
