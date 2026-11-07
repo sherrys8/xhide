@@ -23,7 +23,8 @@
 - 与 WcS 同装时会双份改写会话列表等同一条查询。**测试期在 WcS 里关掉「隐藏联系人」**。
 - **设置页入口与 WcS 的「设置模块入口」抢槽，已修**（2026-11-07 真机确认 + 日志定性）：WcS 的落点是 `parentGroup=SettingGroupMain, frontItem=SettingAdditionHeaderSearch`，并且两边都 hookBefore 覆写 `SettingGroupPersonalInfo` 的 location——那是个单槽位，后注册者覆盖前者，两模块同装只剩一行、下面整列不渲染。xhide 的修法：**不再碰 PersonalInfo 的 location**，自己那行纯声明式锚到 `frontItem=SettingGroupPersonalInfo`（`SettingsPage.buildEntryClass`）。两个模块同装时各占各的锚点，可以共存；不要改回去。
 - **负数 resId 基址不能与 WcS 撞**：两边都从 `-2000` 起分配动态字符串 id，两模块的 getString 钩子在 LSPosed 链上先到先答，结果 xhide 的行渲染成了 WcS 的标题（2026-11-07 真机截图实锤：两行全叫「WcS 设置喵」）。xhide 基址已挪到 `-20000`；别改回去。
-- **设置页行必须「拼接」不能「弃槽」**：宿主只在「真实组的 location 指向外部行」时才摆位，光声明 frontItem 行会消失。xhide 用 hookAfter 在 WcS 的 hookBefore 覆写之后读终值，把自己的行锚到它、再让 PersonalInfo 指向自己（search→WcS→xhide→PersonalInfo 链）。
+- **设置页行必须「拼接」不能「弃槽」**：宿主只在「真实组的 location 指向外部行」时才摆位，光声明 frontItem 行会消失。xhide 用 hookAfter 在 WcS 的 hookBefore 覆写之后读终值，把自己的行锚到它、再让 PersonalInfo 指向自己（search→WcS→xhide→PersonalInfo 链）。**854d84a+6736f40 已真机验证**：设置页出现 xhide 行（用户 2026-11-07 21:00 确认）。
+- **主页标题不能用 findViewById 认**：主页有多条 `android.R.id.text1`（标题栏 + 搜索行），树序会拿到搜索行那条，长按/三击因此打在错的 View 上。手势与标题栏红点共用同一结构判据：必须从 androidx Toolbar 下来、取窗口 y 最小的那条；且首次 resume 时视图树未挂上，要 400ms×8 重试。
 - **通知抑制是独立 Feature（main+push）**：`HideContactsNotifications`，`defaultEnabled=true`、不出现在设置页；判活全读 MMKV（`Prefs` 是 MULTI_PROCESS 模式，:push 可读），不碰 `temporarilyShown`。渠道名 `xhide_hidden_alert`、通知 id `0x5AC6`。
 - **provider 级 API 不搬**（WcS 的 `WeContactPrefsScreenApi`/`WeStartActivityApi`）：前者只有 click-gate 兜底一个消费者，xhide 按注释写明降级方向（行藏不掉就可见可点）；后者的两条 `startActivity` 钩子直接内联在 `HideContactsBlock`。
 - **入口只有 libxposed 一条**（`META-INF/xposed/{module.prop,java_init.list,scope.list}` + `Entry : XposedModule`），没有 `assets/xposed_init`。这是按 WcS `standard` flavor 的做法选的方案（libxposed 规范方向、`staticScope` 少一步手勾作用域），**不是因为 legacy 入口不工作**：真机上带 `assets/xposed_init` 的那版 APK 确实注入过微信主进程和 `:appbrand*`。

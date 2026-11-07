@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewParent
 import android.widget.TextView
 import com.tencent.mm.ui.LauncherUI
 import dev.ujhhgtg.reflekt.reflekt
@@ -979,7 +980,7 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
      * applies from the next touch.
      */
     private fun installTitleGestures(activity: Activity, attempt: Int = 0) {
-        val titleView = activity.window?.decorView?.findViewById<TextView>(android.R.id.text1)
+        val titleView = findHomeTitle(activity)
         if (titleView == null) {
             // The home fragment's view tree is not attached yet on the first resume — the title
             // only shows up a beat later (the home-dot painter finds it from its own delayed post,
@@ -996,6 +997,7 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
             return
         }
         if (!gesturedTitles.add(activity)) return
+        Logger.d(TAG, "title gestures attached: ${titleView.width}x${titleView.height} in ${titleView.parent?.javaClass?.name}")
 
         var tapCount = 0
         var lastTapTime = 0L
@@ -1039,6 +1041,52 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
 
     // Tracked per Activity rather than by a tag on the host's own title view.
     private val gesturedTitles = Collections.newSetFromMap(WeakHashMap<Activity, Boolean>())
+
+    private const val TOOLBAR_CLASS = "androidx.appcompat.widget.Toolbar"
+
+    /**
+     * The title the two reveal gestures hang on. `findViewById(android.R.id.text1)` is not usable
+     * here: the home page carries several text1 views (title bar and search row) and tree order
+     * picks the wrong one about half the time, which is why a long press on the real title did
+     * nothing. Same structural rule as the home-dot painter: the title must descend from an
+     * androidx Toolbar; among those, the topmost one wins.
+     */
+    private fun findHomeTitle(activity: Activity): TextView? {
+        val decor = activity.window?.decorView ?: return null
+        var best: TextView? = null
+        var bestY = Int.MAX_VALUE
+        val stack = ArrayDeque<View>()
+        stack.addLast(decor)
+        while (stack.isNotEmpty()) {
+            val node = stack.removeFirst()
+            if (node is ViewGroup) {
+                for (index in 0 until node.childCount) stack.addLast(node.getChildAt(index))
+            }
+            if (node is TextView && node.id == android.R.id.text1 && node.isShown &&
+                node.width > 0 && node.isInToolbar()
+            ) {
+                val y = IntArray(2).also { node.getLocationInWindow(it) }[1]
+                if (y < bestY) {
+                    bestY = y
+                    best = node
+                }
+            }
+        }
+        return best
+    }
+
+    private fun View.isInToolbar(): Boolean {
+        var node: ViewParent? = parent
+        while (node is View) {
+            var type: Class<*>? = node.javaClass
+            while (type != null) {
+                if (type.name == TOOLBAR_CLASS) return true
+                type = type.superclass
+            }
+            node = node.parent
+        }
+        return false
+    }
 
     // endregion
 

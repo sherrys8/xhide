@@ -18,6 +18,7 @@ import dev.sherry.xhide.boot.SettingsEntryPoint
 import dev.sherry.xhide.core.HookHandle
 import dev.sherry.xhide.core.HostInfo
 import dev.sherry.xhide.core.Logger
+import dev.sherry.xhide.core.Prefs
 import dev.sherry.xhide.core.Service
 import dev.sherry.xhide.core.dexClass
 import dev.sherry.xhide.core.dexMethod
@@ -67,6 +68,9 @@ object SettingsPage : Service() {
     private const val TAG = "SettingsPage"
 
     private const val ENTRY_KEY = "xhide_settings_entry"
+
+    /** Storage key of the 设置页开关. Its default is on: the row ships visible. */
+    private const val SETTINGS_PAGE_ENTRY_KEY = "hide_settings_page_entry"
 
     override val ownerName: String get() = TAG
 
@@ -272,9 +276,11 @@ object SettingsPage : Service() {
 
         // The splice: after every before-hook (WcS's overwrite included) has had its say, re-anchor
         // our row to whatever PersonalInfo currently points at, then claim that slot for ourselves.
+        // Gated by the 设置页开关: off leaves whatever the host (or WcS) wrote untouched.
         SettingGroupPersonalInfo::class.java.reflekt()
             .firstMethod { returnType = classSettingLocation.clazz }
             .self.hookAfter {
+                if (!settingsPageEntryOn) return@hookAfter
                 val location = result ?: return@hookAfter
                 val front = locationFrontField?.get(location) as? Class<*> ?: return@hookAfter
                 // Already spliced (a re-entrant assembly): leave it alone.
@@ -283,6 +289,10 @@ object SettingsPage : Service() {
                 result = locationClass.createInstance(SettingGroupMain::class.java, entryClass)
             }
     }
+
+    /** Read inside every assembly hook, so flipping 设置页开关 applies on the next page build. */
+    private val settingsPageEntryOn: Boolean
+        get() = Prefs.getBool(SETTINGS_PAGE_ENTRY_KEY, true)
 
     /**
      * SettingLocation's two fields are both Class-typed and obfuscated; they are separated by
@@ -308,6 +318,9 @@ object SettingsPage : Service() {
 
     private fun registerWithHost() {
         classSettingItemClassesProvider.reflekt().firstMethod().self.hookAfter {
+            // The 设置页开关 decides per assembly: off leaves the host's own map untouched, and the
+            // row is simply absent the next time the page is built.
+            if (!settingsPageEntryOn) return@hookAfter
             val original = result as? Map<Any, Any> ?: return@hookAfter
             val updated = original.toMutableMap()
             val page = SettingGroupMain::class.java
@@ -329,7 +342,7 @@ object SettingsPage : Service() {
 
                 @Suppress("UNCHECKED_CAST")
                 val components = args[0] as? HashSet<Class<*>> ?: return@hookAfter
-                components.add(entryClass)
+                if (settingsPageEntryOn) components.add(entryClass)
                 onSettingsPageEntered(ui)
             }
 

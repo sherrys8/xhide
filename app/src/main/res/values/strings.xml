@@ -77,6 +77,8 @@
     <string name="settings_switches">开关</string>
     <string name="settings_feature_switch">启用密友</string>
     <string name="settings_feature_switch_desc">总开关。关掉后两个运行期状态都会复位，不会再隐藏任何人。</string>
+    <string name="setting_settings_page_switch">设置页开关</string>
+    <string name="setting_settings_page_switch_desc">如果打开这个开关，则在微信设置页显示这个xhide；关闭则不显示。</string>
     <string name="settings_hide_list">配置隐藏列表</string>
     <string name="settings_hide_list_value">已选 %1$d 人</string>
     <string name="setting_settings_command">设置指令</string>

@@ -59,6 +59,12 @@ fun HideContactsSettings() {
                 initialChecked = HideContacts.isEnabled,
                 onChange = { HideContacts.setEnabled(it) },
             )
+            SwitchRow(
+                label = stringResource(R.string.setting_settings_page_switch),
+                description = stringResource(R.string.setting_settings_page_switch_desc),
+                initialChecked = Prefs.getBool("hide_settings_page_entry", true),
+                onChange = { Prefs.putBool("hide_settings_page_entry", it) },
+            )
             ValueRow(
                 label = stringResource(R.string.settings_hide_list),
                 value = stringResource(R.string.settings_hide_list_value, HideContacts.hiddenContacts.size),
