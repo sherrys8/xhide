@@ -83,9 +83,9 @@ object Hooks {
         return Handle(key, entry)
     }
 
-    private class Entry(val callback: Callback)
+    internal class Entry(val callback: Callback)
 
-    private class Key(val member: Member, val priority: Int) {
+    internal class Key(val member: Member, val priority: Int) {
         override fun equals(other: Any?): Boolean =
             other is Key && other.member == member && other.priority == priority
 
