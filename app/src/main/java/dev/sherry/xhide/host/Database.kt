@@ -116,14 +116,6 @@ object Database : Service() {
         return rows
     }
 
-    fun exec(sql: String, bindArgs: Array<Any?>? = null) {
-        if (bindArgs == null) {
-            db.execSQL(sql)
-        } else {
-            db.execSQL(sql, bindArgs)
-        }
-    }
-
     private fun Cursor.readRow(): Map<String, Any?> {
         val row = HashMap<String, Any?>()
         for (index in 0 until columnCount) {
