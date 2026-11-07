@@ -31,12 +31,12 @@ object Appearance {
     var liquidGlass by mutableStateOf(Prefs.getBool(KEY_LIQUID_GLASS, true))
     var monetColor by mutableStateOf(Prefs.getBool(KEY_MONET_COLOR, true))
 
-    fun setLiquidGlass(value: Boolean) {
+    fun setGlassEnabled(value: Boolean) {
         Prefs.putBool(KEY_LIQUID_GLASS, value)
         liquidGlass = value
     }
 
-    fun setMonetColor(value: Boolean) {
+    fun setMonetEnabled(value: Boolean) {
         Prefs.putBool(KEY_MONET_COLOR, value)
         monetColor = value
     }

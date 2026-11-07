@@ -87,13 +87,13 @@ fun HideContactsSettings() {
                 label = stringResource(R.string.setting_liquid_glass),
                 description = stringResource(R.string.setting_liquid_glass_desc),
                 initialChecked = Appearance.liquidGlass,
-                onChange = { Appearance.setLiquidGlass(it) },
+                onChange = { Appearance.setGlassEnabled(it) },
             )
             SwitchRow(
                 label = stringResource(R.string.setting_monet_color),
                 description = stringResource(R.string.setting_monet_color_desc),
                 initialChecked = Appearance.monetColor,
-                onChange = { Appearance.setMonetColor(it) },
+                onChange = { Appearance.setMonetEnabled(it) },
             )
             Text(
                 stringResource(R.string.settings_entry_hint),
