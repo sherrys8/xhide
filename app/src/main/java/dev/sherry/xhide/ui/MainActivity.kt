@@ -3,7 +3,6 @@ package dev.sherry.xhide.ui
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
-import android.os.Environment
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -24,11 +23,11 @@ import dev.sherry.xhide.BuildConfig
 import dev.sherry.xhide.R
 import dev.sherry.xhide.boot.SettingsEntryPoint
 import dev.sherry.xhide.core.HostPackage
-import java.io.File
 
 /**
- * Runs in the module's own process, so it deliberately reads nothing from Prefs: that store lives in
- * WeChat's data directory and is unreachable from here. Its only job is to hand off to WeChat.
+ * Runs in the module's own process. It reads neither MMKV nor the injected process's log directory:
+ * both live under WeChat's UID and are unreachable from here, so anything this screen could claim
+ * about injection status would be a guess.
  */
 class MainActivity : ComponentActivity() {
 
@@ -39,8 +38,7 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxWidth()) {
                     MainScreen(
                         weChatInstalled = weChatInstalled(),
-                        hasInjectionLog = latestInjectionLog() != null,
-                        logDirectory = logDirectory().absolutePath,
+                        logDirectory = logDirectory(),
                         onOpenSettings = ::openSettingsInWeChat,
                     )
                 }
@@ -53,15 +51,8 @@ class MainActivity : ComponentActivity() {
         packageManager.getPackageInfo(HostPackage, 0)
     }.isSuccess
 
-    private fun logDirectory(): File = File(
-        Environment.getExternalStorageDirectory(),
-        "Android/data/$HostPackage/${BuildConfig.TAG}/logs",
-    )
-
-    private fun latestInjectionLog(): File? = runCatching {
-        logDirectory().listFiles { file -> file.name.startsWith("xhide-") }
-            ?.maxByOrNull { it.lastModified() }
-    }.getOrNull()
+    private fun logDirectory(): String =
+        "Android/data/$HostPackage/${BuildConfig.TAG}/logs（在内部存储里）"
 
     private fun openSettingsInWeChat() {
         val intent = Intent()
@@ -74,7 +65,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun MainScreen(
     weChatInstalled: Boolean,
-    hasInjectionLog: Boolean,
     logDirectory: String,
     onOpenSettings: () -> Unit,
 ) {
@@ -86,26 +76,19 @@ private fun MainScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
-        Text(
-            "${BuildConfig.VERSION_NAME}+${BuildConfig.COMMIT_HASH}",
-            style = MaterialTheme.typography.bodySmall,
-        )
+        Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodySmall)
 
         if (!weChatInstalled) {
             Text(stringResource(R.string.main_wechat_not_installed), color = MaterialTheme.colorScheme.error)
         }
 
-        Text(stringResource(R.string.main_status_title), style = MaterialTheme.typography.titleMedium)
-        if (!hasInjectionLog) {
-            Text(stringResource(R.string.main_status_inactive), style = MaterialTheme.typography.bodyMedium)
-        }
-
-        Text(stringResource(R.string.main_log_dir), style = MaterialTheme.typography.titleMedium)
-        Text(logDirectory, style = MaterialTheme.typography.bodySmall)
-
         Button(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.main_open_settings))
         }
         Text(stringResource(R.string.main_open_settings_hint), style = MaterialTheme.typography.bodySmall)
+
+        Text(stringResource(R.string.main_log_dir), style = MaterialTheme.typography.titleMedium)
+        Text(logDirectory, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.main_log_note), style = MaterialTheme.typography.bodySmall)
     }
 }
