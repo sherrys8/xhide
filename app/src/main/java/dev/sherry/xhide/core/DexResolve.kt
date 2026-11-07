@@ -1,0 +1,77 @@
+package dev.sherry.xhide.core
+
+/**
+ * Host members are DexKit-resolved once per WeChat build and then restored by descriptor. A matcher
+ * edit does not change the WeChat version, so [SCHEMA] has to be bumped together with any matcher
+ * change; forgetting it leaves stale descriptors cached until WeChat updates.
+ */
+object DexResolve {
+
+    const val SCHEMA = 1
+
+    private const val STAMP_KEY = "dex.stamp"
+    private const val INDEX_KEY = "dex.index"
+    private const val KEY_PREFIX = "dex."
+    private const val TAG = "DexResolve"
+
+    private val stamp: String
+        get() = "${HostInfo.versionName}/${HostInfo.versionCode}/$SCHEMA"
+
+    fun resolve(features: List<Feature>) {
+        resetIfStale()
+
+        val delegates = features.filter { it.appliesToCurrentProcess() }
+            .flatMap { it.delegates }
+            .filter { !it.isResolved }
+        if (delegates.isEmpty()) return
+
+        runCatching {
+            Dex.use { bridge ->
+                delegates.forEach { delegate ->
+                    val key = cacheKeyFor(delegate)
+                    val cached = Prefs.getString(key, "")
+                    if (cached.isNotEmpty() && restoreFromCache(delegate, cached)) return@forEach
+
+                    val found = delegate.resolve(bridge) ?: return@forEach
+                    Prefs.putString(key, found)
+                    Prefs.putStringSet(INDEX_KEY, Prefs.getStringSet(INDEX_KEY, emptySet()) + key)
+                }
+            }
+        }.onFailure { error ->
+            Logger.e(TAG, "dex resolution crashed", error)
+            delegates.filter { !it.isResolved }.forEach { delegate ->
+                delegate.markResolutionCrashed(error)
+            }
+        }
+    }
+
+    fun diagnostics(features: List<Feature>): List<String> = features.flatMap { feature ->
+        feature.delegates
+            .filter { it.diagnostic.status != DexStatus.SUCCESS }
+            .map { "${feature.technicalId}.${it.key}: ${it.diagnostic.status.name} ${it.diagnostic.message.orEmpty() }" }
+    }
+
+    private fun resetIfStale() {
+        val previous = Prefs.getString(STAMP_KEY, "")
+        if (previous == stamp) return
+        Logger.i(TAG, "dropping dex cache: was=$previous now=$stamp")
+        Prefs.getStringSet(INDEX_KEY, emptySet()).forEach { Prefs.remove(it) }
+        Prefs.putStringSet(INDEX_KEY, emptySet())
+        Prefs.putString(STAMP_KEY, stamp)
+    }
+
+    private fun restoreFromCache(delegate: BaseDexDelegate, descriptor: String): Boolean = runCatching {
+        delegate.restore(descriptor)
+        true
+    }.getOrDefault(false)
+
+    private fun cacheKeyFor(delegate: BaseDexDelegate): String =
+        "$KEY_PREFIX${delegate.owner.ownerName}.${delegate.cacheKey}"
+}
+
+private fun BaseDexDelegate.markResolutionCrashed(error: Throwable) {
+    diagnostic = DexDiagnostic(
+        DexStatus.UNEXPECTED_FAILURE,
+        message = "${error::class.java.simpleName}: ${error.message}",
+    )
+}

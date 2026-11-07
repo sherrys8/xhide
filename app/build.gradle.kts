@@ -1,0 +1,127 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+fun commitCount(): Int = providers.exec {
+    commandLine("git", "rev-list", "--count", "HEAD")
+}.standardOutput.asText.get().trim().toIntOrNull() ?: 1
+
+fun gitHash(): String = providers.exec {
+    commandLine("git", "rev-parse", "--short=8", "HEAD")
+}.standardOutput.asText.get().trim().ifEmpty { "unknown" }
+
+android {
+    namespace = libs.versions.namespace.get()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
+
+    defaultConfig {
+        applicationId = libs.versions.namespace.get()
+        minSdk = libs.versions.minSdk.get().toInt()
+        targetSdk = libs.versions.targetSdk.get().toInt()
+        versionCode = commitCount()
+        versionName = "git+${gitHash()}"
+
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
+
+        buildConfigField("String", "COMMIT_HASH", "\"${gitHash()}\"")
+        buildConfigField("String", "TAG", "\"Xh\"")
+    }
+
+    val storeFile = System.getenv("XHIDE_KEYSTORE_FILE")
+    val storePassword = System.getenv("XHIDE_KEYSTORE_PASSWORD")
+    val keyAlias = System.getenv("XHIDE_KEY_ALIAS")
+    val keyPassword = System.getenv("XHIDE_KEY_PASSWORD")
+    val hasKeystore = listOf(storeFile, storePassword, keyAlias, keyPassword).all { !it.isNullOrEmpty() }
+
+    if (hasKeystore) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(storeFile)
+                storePassword = storePassword
+                keyAlias = keyAlias
+                keyPassword = keyPassword
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
+                enableV4Signing = true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // No shrinking yet: a mis-kept Xposed entry or DexKit matcher fails at runtime,
+            // not at build time, so R8 rules stay out of the picture until the APK is proven.
+            isMinifyEnabled = false
+            signingConfig = if (hasKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+        }
+    }
+
+    compileOptions {
+        val jdk = libs.versions.jdk.get().toInt()
+        sourceCompatibility = JavaVersion.toVersion(jdk)
+        targetCompatibility = JavaVersion.toVersion(jdk)
+    }
+
+    @Suppress("UnstableApiUsage")
+    androidResources {
+        localeFilters += setOf("zh-rCN")
+        // The settings UI is rendered inside WeChat's process, where the host already owns 0x7f;
+        // module ids must live in a different package or they silently resolve to host resources.
+        additionalParameters += listOf("--allow-reserved-package-id", "--package-id", "0x69")
+    }
+
+    buildFeatures {
+        resValues = false
+        compose = true
+        buildConfig = true
+    }
+
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+}
+
+tasks.withType<KotlinCompile>().configureEach {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.fromTarget(libs.versions.jdk.get()))
+    }
+}
+
+dependencies {
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.kotlinx.serialization.json)
+
+    implementation(libs.mmkv)
+    implementation(libs.dexkit)
+    implementation(libs.hiddenapibypass)
+    implementation(project(":libs:reflekt"))
+
+    compileOnly(libs.legacyxposed.api)
+    compileOnly(project(":libs:stubs"))
+}

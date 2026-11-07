@@ -1,0 +1,31 @@
+# xhide — 微信密友独立模块
+
+单一功能产品：把「隐藏联系人（密友）」从 WcS 里拆出来，做成可以单独安装的 Xposed 模块。
+
+## 规格与事实来源
+
+- 规格文档：`D:\1\ZcodeData\WCS\docs\development/hide-contacts-reference.md`（28 个隐藏面、53 处挂点、10 条 SQL 规则、触发/恢复九条、偏好键总表、已知限制清单）。
+- 行为事实来源：WCS 分支 `d75ee97c` 的实现。**那些代码是 2026-11 一轮轮真机试出来的**，本文档下面的对齐规则不是风格建议。
+
+## 语义对齐优先于代码审美
+
+1. prefKey、默认值（所有隐藏面默认关闭）、三态模型（`hide_away_hidden` 落盘、`temporarilyShown` 只活在主进程内存）必须与文档一字不差。功能总开关的存储键就是 technicalId，**改这个字符串等于丢用户配置**。
+2. DexKit 匹配的**字符串锚点照搬**，混淆类名（`ka5.b0.g`、`dk5.n0.q`、`fb4.z0.D0`、`jk5.o4.e7`）只作为文档性引用出现，主路一律按形状/内容寻址。改任何 matcher 判据都要同时 bump `DexResolve.SCHEMA`，否则缓存会留着旧答案。
+3. `hookBefore` / `hookAfter` 的选择、优先级数值（通知抑制=100）、`ZIDL_FBV` 必须 hookAfter、两个 accept 方法要分开写（返回类型不同，桥不做基本类型装箱）——这些都是结论，不是可重新设计的空间。
+4. 三处破坏性代价（拍一拍直接丢行、未读角标靠标已读、按标签群发收不到）与文档 §10 的 11 条已知限制**原样继承并写进界面文案**。不假装修好。
+5. 注释只写「为什么」（隐藏的约束、降级方向的选择、真机事故），不写「这是什么」。
+
+## 架构决定
+
+- **UI 只画在微信进程内**。名单与开关存在微信的 `filesDir/mmkv`，模块自己的进程读不到，所以 `MainActivity` 不做任何偏好读写，只负责带一个 extra 重新进微信，由 `SettingsEntryPoint` 在 `LauncherUI` 上弹对话框。WCS 那套 600 行借壳 Activity 层没有搬过来。
+- 严格 Dex 委托保持 WCS 的 fail-closed：任一严格委托解析失败 ⇒ 该功能整体不启动，并在设置页「诊断」区列出未解析项（新模块没有 WCS 的 Dex 修复弹窗，静默失效不可接受）。
+- 不搬的东西：KSP 全功能注册表、SafeMode、云端 Dex 报告、i18n 子系统（仅 zh）、`ContactSelectors`+`ConversationAggregation`+`ConversationGrouping`（名单选择页自己写 `rcontact` 查询）、zygisk/rust/go/proot/扩展包/scripta/arsc 补丁。
+- 与 WcS 同装时会双份改写会话列表等同一条查询。**测试期在 WcS 里关掉「隐藏联系人」**。
+
+## 验证路径
+
+这台机器没有 Android SDK：代码只能落盘 → `git push` → GitHub Actions `build.yml` 出 APK → 真机装 LSPosed 作用域微信验证。CI 只证明**能编译**，不证明功能生效；每个面都要真机读一次日志。日志目录 `/storage/emulated/0/Android/data/com.tencent.mm/xhide/logs/`，保留 3 天。
+
+## 分期
+
+P0 骨架与引导 → P1 状态机与名单 → P2 SQL 通路 → P3 装配层 → P4 朋友圈与红点 → P5 通话与通知 → P6 访问控制 → P7 定时 → P8 逐条对齐审计。P0 不通，后面全废。

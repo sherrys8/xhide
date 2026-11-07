@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">微信密友</string>
+    <string name="app_description">微信密友：按界面隐藏指定联系人</string>
+    <string name="res_inject_success" translatable="false">ok</string>
+
+    <string name="main_status_title">注入状态</string>
+    <string name="main_status_inactive">尚未看到微信进程注入成功的记录。请确认已在 LSPosed 中启用本模块并把微信加入作用域。</string>
+    <string name="main_open_settings">打开微信里的密友设置</string>
+    <string name="main_open_settings_hint">设置页画在微信进程内，因为名单和开关存在微信的私有目录里。</string>
+    <string name="main_log_dir">日志目录</string>
+    <string name="main_wechat_not_installed">未检测到微信</string>
+
+    <string name="diag_title">诊断</string>
+    <string name="diag_process">进程</string>
+    <string name="diag_prefs">偏好存储</string>
+    <string name="diag_resources">模块资源注入</string>
+    <string name="diag_native">原生库加载</string>
+    <string name="diag_dex">Dex 解析</string>
+    <string name="diag_ok">正常</string>
+    <string name="diag_failed">失败</string>
+    <string name="diag_dex_empty">（无待解析项）</string>
+    <string name="diag_dex_failed_items">未解析：%1$s</string>
+</resources>
