@@ -126,7 +126,7 @@ jobs:
           # such limit, which is why this goes to localhost:8081 rather than the hosted endpoint.
           for apk in "${apks[@]}"; do
             args=(
-              -s -X POST "http://localhost:8081/bot${BOT_TOKEN}/sendDocument"
+              curl -s -X POST "http://localhost:8081/bot${BOT_TOKEN}/sendDocument"
               -F "chat_id=${CHAT_ID}"
               -F "document=@${apk}"
               -F "caption=${caption}"
