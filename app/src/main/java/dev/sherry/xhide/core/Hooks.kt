@@ -26,6 +26,15 @@ object Hooks {
         this.module = module
     }
 
+    /**
+     * libxposed's own Hooker is a Kotlin interface, so a lambda cannot be passed to intercept()
+     * directly — this single-abstract-method shim is what makes the callback constructible.
+     */
+    fun interface Hooker : XposedInterface.Hooker {
+        @Throws(Throwable::class)
+        override fun intercept(chain: XposedInterface.Chain): Any?
+    }
+
     interface Param {
         val member: Member
         val thisObject: Any?
@@ -137,7 +146,7 @@ object Hooks {
         module.hook(executable)
             .setPriority(key.priority)
             .setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH)
-            .intercept { chain -> dispatch(key, chain) }
+            .intercept(Hooker { chain -> dispatch(key, chain) })
     }
 
     private fun dispatch(key: Key, chain: XposedInterface.Chain): Any? {
