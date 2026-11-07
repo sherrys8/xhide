@@ -69,4 +69,29 @@
     <string name="contacts_hide_shown_command_hint">密友已临时显示，输入 %1$s 可重新隐藏</string>
     <string name="contacts_hide_nothing_to_restore">现在没有临时显示</string>
     <string name="contacts_hide_restored">已恢复隐藏，输入 %1$s 可重新显示</string>
+
+    <!-- 设置页 -->
+    <string name="settings_title">密友设置</string>
+    <string name="settings_switches">开关</string>
+    <string name="settings_feature_switch">启用密友</string>
+    <string name="settings_feature_switch_desc">总开关。关掉后两个运行期状态都会复位，不会再隐藏任何人。</string>
+    <string name="settings_hide_list">配置隐藏列表</string>
+    <string name="settings_hide_list_value">已选 %1$d 人</string>
+    <string name="settings_timing">隐藏时机</string>
+    <string name="setting_hide_on_leave">离开微信时隐藏</string>
+    <string name="setting_hide_on_leave_desc">切到别的应用或按 Home 后进入隐藏态，回前台不自动恢复。</string>
+    <string name="setting_hide_away_settle">离开判定延时（毫秒）</string>
+    <string name="setting_hide_on_lock">息屏时隐藏</string>
+    <string name="setting_hide_on_lock_desc">息屏后进入隐藏态，解锁不恢复。</string>
+    <string name="setting_gesture_long_press">长按恢复显示</string>
+    <string name="setting_long_press_ms">长按判定时长（毫秒）</string>
+    <string name="setting_gesture_triple_tap">三击恢复显示</string>
+    <string name="setting_triple_tap_ms">三击判定间隔（毫秒）</string>
+    <string name="setting_show_command">显示指令</string>
+    <string name="setting_hide_command">恢复隐藏指令</string>
+    <string name="setting_show_hint">显示后的提示文案</string>
+    <string name="setting_hide_hint">恢复隐藏后的提示文案</string>
+    <string name="setting_hint_placeholder">留空用内置文案，{command} 会换成对面那条指令</string>
+    <string name="settings_surfaces">隐藏面</string>
+    <string name="settings_surfaces_pending">各隐藏面的开关会随对应实现逐组出现，目前还没有可拨的面。</string>
 </resources>

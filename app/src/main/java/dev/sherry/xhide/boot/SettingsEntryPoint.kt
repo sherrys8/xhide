@@ -8,7 +8,7 @@ import com.tencent.mm.ui.LauncherUI
 import dev.ujhhgtg.reflekt.reflekt
 import dev.sherry.xhide.core.Logger
 import dev.sherry.xhide.core.hookBefore
-import dev.sherry.xhide.ui.showDiagnostics
+import dev.sherry.xhide.feature.showHideContactsSettings
 
 /**
  * The settings UI has to be drawn inside WeChat's process, because the hidden-contacts list and
@@ -71,7 +71,7 @@ object SettingsEntryPoint {
     }
 
     private fun open(activity: Activity) {
-        runCatching { showDiagnostics(activity) }
+        runCatching { showHideContactsSettings(activity) }
             .onFailure { Logger.e(TAG, "diagnostics dialog failed", it) }
     }
 }
