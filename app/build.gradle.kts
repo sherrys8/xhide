@@ -35,7 +35,7 @@ android {
         }
 
         buildConfigField("String", "COMMIT_HASH", "\"${gitHash()}\"")
-        buildConfigField("String", "TAG", "\"Xh\"")
+        buildConfigField("String", "TAG", "\"xhide\"")
     }
 
     // Leading underscores: an unqualified `storeFile` inside the signing block would otherwise be
@@ -102,6 +102,7 @@ android {
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            merges += "META-INF/xposed/*"
         }
     }
 }
@@ -128,6 +129,6 @@ dependencies {
     implementation(libs.hiddenapibypass)
     implementation(project(":libs:reflekt"))
 
-    compileOnly(libs.legacyxposed.api)
+    compileOnly(libs.libxposed.api)
     compileOnly(project(":libs:stubs"))
 }

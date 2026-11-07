@@ -21,11 +21,14 @@
 - 严格 Dex 委托保持 WCS 的 fail-closed：任一严格委托解析失败 ⇒ 该功能整体不启动，并在设置页「诊断」区列出未解析项（新模块没有 WCS 的 Dex 修复弹窗，静默失效不可接受）。
 - 不搬的东西：KSP 全功能注册表、SafeMode、云端 Dex 报告、i18n 子系统（仅 zh）、`ContactSelectors`+`ConversationAggregation`+`ConversationGrouping`（名单选择页自己写 `rcontact` 查询）、zygisk/rust/go/proot/扩展包/scripta/arsc 补丁。
 - 与 WcS 同装时会双份改写会话列表等同一条查询。**测试期在 WcS 里关掉「隐藏联系人」**。
+- **入口只有 libxposed 一条**（`META-INF/xposed/{module.prop,java_init.list,scope.list}` + `Entry : XposedModule`），没有 `assets/xposed_init`。真机实测的原因：设备上的 LSPosed 2.0.4 只登记带 libxposed 元数据的模块——只有 legacy 入口的 APK 连 `modules_config.db` 都不会进，谈不上注入。WcS 的 `standard` flavor 就是这个入口。
+- 产品名一律 **xhide**（`BuildConfig.TAG`、logcat 前缀 `xhide/…`、日志目录 `/storage/emulated/0/Android/data/com.tencent.mm/xhide/logs/`），不要写「微信密友」。
 
 ## 构建约束（CI 实测，别再重新踩）
 
 - AGP 9.3.2 自带 Kotlin 支持：**app 模块不能显式 apply `org.jetbrains.kotlin.android`**，Gradle 会直接失败并提示 "Remove the plugin"。`kotlin("jvm")` 只用在 `libs/reflekt`。
 - `com.android.base` 没有独立的 plugin marker，不能在根工程按版本申请；stub 模块只需要 `com.android.library`。
+- libxposed 元数据必须显式合并进 APK：`packaging.resources.merges += "META-INF/xposed/*"`，否则三个文件被当成重复资源丢弃，模块又变回"不在名单里"。
 - 签名块里的 `storeFile` 一类名字要加下划线前缀：非限定名会在 `SigningConfig` 属性和同名局部变量之间摇摆。
 - 钩子回调是 `HookParam.() -> Unit`（带接收者）：一律直接写 `thisObject` / `args` / `result`，写成 `{ param -> }` 会在 `runCatching` 里推不出类型。
 - 原生库（`dexkit`、`mmkv`）必须按绝对路径从模块 APK 的 `lib/arm64` 目录加载——微信进程里 `System.loadLibrary` 找的是宿主自己的搜索路径。**因此 `packaging.jniLibs.useLegacyPackaging = true` 是硬要求**：默认打包不解压 .so，那个目录会是空的（真机实测：装完 `lib/arm64/` 只有 `.` 和 `..`），dexkit 与 mmkv 一起加载失败。

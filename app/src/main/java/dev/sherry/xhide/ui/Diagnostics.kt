@@ -26,6 +26,7 @@ fun showDiagnostics(activity: Activity) {
 @Composable
 private fun DiagnosticsContent(context: Context) {
     val rows = buildList<Pair<String, String>> {
+        add(stringResource(R.string.diag_framework) to BootReport.framework)
         add(stringResource(R.string.diag_process) to "${BootReport.processName} (${BootReport.processKind})")
         add(stringResource(R.string.diag_wechat) to BootReport.wechatVersion)
         add(stringResource(R.string.diag_module_path) to BootReport.modulePath)

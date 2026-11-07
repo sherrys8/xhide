@@ -66,7 +66,6 @@ object Startup {
             }
 
             runCatching { HiddenApiBypass.setHiddenApiExemptions("L") }
-                .onSuccess { BootReport.hiddenApiExempted = true }
                 .onFailure { Logger.w(TAG, "hidden api exemption unavailable", it) }
 
             HostInfo.init(application, modulePath)
@@ -76,7 +75,8 @@ object Startup {
             BootReport.modulePath = modulePath
             Logger.i(
                 TAG,
-                "attached process=${BootReport.processName} wechat=${BootReport.wechatVersion} module=$modulePath"
+                "attached framework=${BootReport.framework} process=${BootReport.processName} " +
+                    "wechat=${BootReport.wechatVersion} module=$modulePath"
             )
 
             runCatching { NativeLibraries.init(application) }

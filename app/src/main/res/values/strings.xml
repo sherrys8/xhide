@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">微信密友</string>
-    <string name="app_description">微信密友：按界面隐藏指定联系人</string>
+    <string name="app_name">xhide</string>
+    <string name="app_description">xhide：按界面隐藏指定联系人</string>
     <string name="res_inject_success" translatable="false">ok</string>
 
     <string name="main_status_title">注入状态</string>
@@ -12,6 +12,7 @@
     <string name="main_wechat_not_installed">未检测到微信</string>
 
     <string name="diag_title">诊断</string>
+    <string name="diag_framework">注入框架</string>
     <string name="diag_process">进程</string>
     <string name="diag_wechat">微信版本</string>
     <string name="diag_module_path">模块路径</string>
