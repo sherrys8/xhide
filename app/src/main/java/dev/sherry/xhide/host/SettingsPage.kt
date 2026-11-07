@@ -6,6 +6,7 @@ import androidx.annotation.Keep
 import com.android.dx.stock.ProxyBuilder
 import com.tencent.mm.plugin.setting.ui.setting_new.base.BaseSettingPrefUI
 import com.tencent.mm.plugin.setting.ui.setting_new.base.BaseSettingUI
+import com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingAdditionHeaderSearch
 import com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupAccountInfo
 import com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupMain
 import com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupPersonalInfo
@@ -24,6 +25,7 @@ import dev.sherry.xhide.core.hookAfter
 import dev.sherry.xhide.core.hookBefore
 import org.luckypray.dexkit.query.enums.StringMatchType
 import java.io.File
+import java.lang.reflect.Field
 import java.lang.reflect.InvocationHandler
 import java.util.Collections
 import java.util.WeakHashMap
@@ -41,12 +43,20 @@ import java.util.concurrent.ConcurrentHashMap
  * Titles are answered through negative resource ids intercepted in getString, because the host only
  * ever asks for a text by id and 0x69 ids are not in its table.
  *
- * The row anchors itself in front of the personal-info group by declaration only. Rewriting
- * SettingGroupPersonalInfo's own location instead — the trick this used to ship with — is a single
- * overwrite slot, and WcS's 设置模块入口 claims exactly the same slot (parentGroup=SettingGroupMain,
- * frontItem=SettingAdditionHeaderSearch + the same PersonalInfo rewrite). With both modules enabled
- * the later hook won and the other row vanished, so the anchor moved here and the shared slot was
- * left to WcS.
+ * The row materializes by rewriting SettingGroupPersonalInfo's location so the personal-info group
+ * sits behind it — a declared frontItem on our own row is not enough, because the host's assembly
+ * only places an external row where a real group's location points at it (dropping the rewrite in
+ * 55fade8 made the row disappear even though the provider map still contained it).
+ *
+ * The rewrite must splice rather than overwrite, because WcS's 设置模块入口 writes the same slot:
+ * its hookBefore replaces PersonalInfo's location with "in front of the WcS row". This module hooks
+ * the same method with an after — after-hooks observe the final before-phase result, so it sees
+ * WcS's row when WcS is on and the host's natural anchor when it is off, re-anchors our row to
+ * that, and points PersonalInfo at ours: search → WcS row → xhide row → PersonalInfo. Both rows
+ * survive in one chain, whoever registers first.
+ *
+ * Titles are answered through negative resource ids intercepted in getString, because the host only
+ * ever asks for a text by id and 0x69 ids are not in its table.
  *
  * Every delegate here is allowFailure: the modern settings page is a compatibility path, and a host
  * without it should show no row instead of losing the module — the entry still works through the
@@ -150,6 +160,17 @@ object SettingsPage : Service() {
     private var resourceHelperGetString: HookHandle? = null
 
     /**
+     * What our row declares as its frontItem. Updated by the PersonalInfo splice below every time
+     * the page is assembled, so it always trails whatever currently owns that slot (the host's
+     * natural anchor, or the WcS row when that module's entry is on).
+     */
+    @Volatile
+    private var rowFrontItem: Class<*> = SettingGroupPersonalInfo::class.java
+
+    /** The SettingLocation field carrying frontItem, resolved once from a probe instance. */
+    private var locationFrontField: Field? = null
+
+    /**
      * The settings page nests (设置 → 通用), so the component-import callback fires once per level.
      * The global getString hook must go on for the first level and come off with the last, and a
      * weak set keeps an unpaired destroy or a leaked page from wedging that count.
@@ -172,6 +193,7 @@ object SettingsPage : Service() {
         }
 
         resolveNames()
+        resolveLocationFrontField()
         buildEntryClass(
             title = HostInfo.application.getString(R.string.settings_entry_row),
             group = HostInfo.application.getString(R.string.settings_entry_group),
@@ -220,7 +242,7 @@ object SettingsPage : Service() {
                 nameOfKey -> ENTRY_KEY
                 nameOfSettingLocation -> locationClass.createInstance(
                     SettingGroupMain::class.java,
-                    SettingGroupPersonalInfo::class.java,
+                    rowFrontItem,
                 )
 
                 nameOfNameResId -> titleResId
@@ -244,6 +266,41 @@ object SettingsPage : Service() {
                     ProxyBuilder.setInvocationHandler(thisObject, handler)
                 }
             }
+
+        // The splice: after every before-hook (WcS's overwrite included) has had its say, re-anchor
+        // our row to whatever PersonalInfo currently points at, then claim that slot for ourselves.
+        SettingGroupPersonalInfo::class.java.reflekt()
+            .firstMethod { returnType = classSettingLocation.clazz }
+            .self.hookAfter {
+                val location = result ?: return@hookAfter
+                val front = locationFrontField?.get(location) as? Class<*> ?: return@hookAfter
+                // Already spliced (a re-entrant assembly): leave it alone.
+                if (front == entryClass) return@hookAfter
+                rowFrontItem = front
+                result = locationClass.createInstance(SettingGroupMain::class.java, entryClass)
+            }
+    }
+
+    /**
+     * SettingLocation's two fields are both Class-typed and obfuscated; they are separated by
+     * building one probe instance with a known-argument-order constructor call — the same
+     * (parentGroup, frontItem) order the working builds pass to createInstance.
+     */
+    private fun resolveLocationFrontField() {
+        val probe = locationClass.createInstance(
+            SettingGroupMain::class.java,
+            SettingAdditionHeaderSearch::class.java,
+        )
+        classSettingLocation.clazz.declaredFields.forEach { field ->
+            if (field.type != Class::class.java) return@forEach
+            field.isAccessible = true
+            when (field.get(probe)) {
+                SettingAdditionHeaderSearch::class.java -> locationFrontField = field
+            }
+        }
+        if (locationFrontField == null) {
+            Logger.w(TAG, "SettingLocation front field not found; the settings row may not be placed")
+        }
     }
 
     private fun registerWithHost() {
