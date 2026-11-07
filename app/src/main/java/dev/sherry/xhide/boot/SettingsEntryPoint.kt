@@ -55,7 +55,7 @@ object SettingsEntryPoint {
             val activity = (footer as View).context.baseActivity
             if (activity != null) {
                 InputBar.clearText(footer)
-                open(activity)
+                showSettings(activity)
             }
         }
     }
@@ -130,11 +130,11 @@ object SettingsEntryPoint {
         // Worth a line: without it "the extra never reached a hook" and "the dialog was drawn behind
         // another WeChat page" look identical from the log.
         Logger.i(TAG, "opening settings over ${activity.javaClass.simpleName}")
-        open(activity)
+        showSettings(activity)
     }
 
-    /** One settings dialog at a time: typing the command twice must not stack two of them. */
-    private fun open(activity: Activity) {
+    /** One settings dialog at a time: two entry points firing in a row must not stack two of them. */
+    fun showSettings(activity: Activity) {
         runCatching { shownDialog?.dismiss() }
         shownDialog = null
         runCatching { showHideContactsSettings(activity) }

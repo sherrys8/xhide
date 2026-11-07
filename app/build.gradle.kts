@@ -126,6 +126,7 @@ dependencies {
 
     implementation(libs.mmkv)
     implementation(libs.dexkit)
+    implementation(libs.dexmaker)
     implementation(libs.hiddenapibypass)
     implementation(project(":libs:reflekt"))
 

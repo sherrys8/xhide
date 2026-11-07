@@ -72,6 +72,8 @@
 
     <!-- 设置页 -->
     <string name="settings_title">密友设置</string>
+    <string name="settings_entry_group">xhide</string>
+    <string name="settings_entry_row">密友设置</string>
     <string name="settings_switches">开关</string>
     <string name="settings_feature_switch">启用密友</string>
     <string name="settings_feature_switch_desc">总开关。关掉后两个运行期状态都会复位，不会再隐藏任何人。</string>

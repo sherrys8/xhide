@@ -49,8 +49,17 @@ object InputBar : Service() {
 
     private val talkerListeners = CopyOnWriteArrayList<TalkerListener>()
 
-    /** footer -> the editable field found by shape, kept so a command can clear the box. */
-    private val editFields = WeakHashMap<Any, Any>()
+    /**
+     * footer -> the live text buffer handed to the watcher. Commands arrive from afterTextChanged, so
+     * they have to be erased before they can ever be sent, and they are erased through this buffer
+     * rather than through the field object: the runtime class is WeChat's own MMFlexEditText, not an
+     * android.widget.EditText, so a cast to EditText quietly yields null and nothing is cleared.
+     */
+    private val buffers = WeakHashMap<Any, Editable>()
+
+    fun clearText(footer: Any) {
+        buffers[footer]?.let { buffer -> buffer.replace(0, buffer.length, "") }
+    }
 
     fun addTalkerListener(listener: TalkerListener) {
         talkerListeners.addIfAbsent(listener)
@@ -58,15 +67,6 @@ object InputBar : Service() {
 
     fun removeTalkerListener(listener: TalkerListener) {
         talkerListeners.remove(listener)
-    }
-
-    /**
-     * The typed command fires from afterTextChanged, so it must be erased before it can ever be
-     * sent. The field's declared type is an obfuscated interface, but the runtime object is an
-     * EditText, which is what this cast relies on.
-     */
-    fun clearText(footer: Any) {
-        (editFields[footer] as? android.widget.EditText)?.setText("")
     }
 
     fun addListener(listener: Listener) {
@@ -105,6 +105,7 @@ object InputBar : Service() {
                         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
 
                         override fun afterTextChanged(s: Editable?) {
+                            if (s != null) buffers[footer] = s
                             val text = s?.toString() ?: ""
                             listeners.forEach { listener ->
                                 try {
@@ -116,7 +117,6 @@ object InputBar : Service() {
                         }
                     })
 
-                editFields[footer] = field
                 Logger.d(TAG, "attached text watcher to ${field.javaClass.name}")
             }
 
