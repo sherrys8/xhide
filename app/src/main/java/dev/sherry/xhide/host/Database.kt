@@ -91,7 +91,13 @@ object Database : Service() {
         Logger.i(TAG, "host database handle acquired")
     }
 
-    fun query(sql: String, args: Array<String>? = null): List<Map<String, Any?>> {
+    /**
+     * Failures propagate: an empty list must mean "the host really has no such rows", never "the
+     * query blew up", or the contact picker would tell the user there are no friends to hide.
+     */
+    fun query(sql: String, args: Array<Any?>? = null): List<Map<String, Any?>> {
+        check(isReady) { "host database has not been opened yet" }
+
         val rows = ArrayList<Map<String, Any?>>()
         var cursor: Cursor? = null
         try {
@@ -103,6 +109,7 @@ object Database : Service() {
             }
         } catch (error: Throwable) {
             Logger.e(TAG, "sql query failed: $sql", error)
+            throw error
         } finally {
             cursor?.close()
         }

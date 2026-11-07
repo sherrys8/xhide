@@ -1,11 +1,12 @@
 package dev.sherry.xhide.boot
 
 import android.app.Activity
+import android.app.Application
 import android.content.Intent
-import android.os.Handler
-import android.os.Looper
+import android.os.Bundle
 import com.tencent.mm.ui.LauncherUI
 import dev.ujhhgtg.reflekt.reflekt
+import dev.sherry.xhide.core.HostInfo
 import dev.sherry.xhide.core.Logger
 import dev.sherry.xhide.core.hookBefore
 import dev.sherry.xhide.feature.showHideContactsSettings
@@ -21,11 +22,33 @@ object SettingsEntryPoint {
 
     const val EXTRA_OPEN_SETTINGS = "dev.sherry.xhide.action.OPEN_SETTINGS"
 
-    private const val OPEN_DELAY_MS = 500L
-
-    private val mainHandler = Handler(Looper.getMainLooper())
-
     private var installed = false
+
+    /**
+     * On a cold start the extra arrives while LauncherUI is still being created, and WeChat may
+     * replace that instance immediately afterwards — showing a dialog against its window token then
+     * dies with BadTokenException. The request is parked and served on the next resume, which is
+     * also the first moment the host's resources and theme are guaranteed ready.
+     */
+    private var pendingOpen = false
+
+    private val resumeCallbacks = object : Application.ActivityLifecycleCallbacks {
+        override fun onActivityResumed(activity: Activity) {
+            if (activity is LauncherUI) drain(activity)
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+
+        override fun onActivityStarted(activity: Activity) = Unit
+
+        override fun onActivityPaused(activity: Activity) = Unit
+
+        override fun onActivityStopped(activity: Activity) = Unit
+
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    }
 
     fun install() {
         if (installed) return
@@ -38,10 +61,8 @@ object SettingsEntryPoint {
                 hooked += "onCreate"
                 onCreate.self.hookBefore {
                     val activity = thisObject as Activity
-                    val intent = activity.intent ?: return@hookBefore
-                    if (!consumeExtra(intent)) return@hookBefore
-                    // 宿主资源与主题要到 onCreate 真正跑起来之后才可用，立刻弹会画不出来
-                    mainHandler.postDelayed({ open(activity) }, OPEN_DELAY_MS)
+                    if (consume(activity.intent)) pendingOpen = true
+                    if (activity is LauncherUI) drain(activity)
                 }
             }
 
@@ -49,13 +70,16 @@ object SettingsEntryPoint {
                 hooked += "onNewIntent"
                 onNewIntent.self.hookBefore {
                     val activity = thisObject as Activity
-                    // LauncherUI 是 singleTop：新 Intent 在 args[0]，此刻 getIntent() 还是旧的那一个
+                    // LauncherUI is singleTop: the new intent is in args[0] and getIntent() is still
+                    // the previous one at this point.
                     val intent = args.getOrNull(0) as? Intent ?: return@hookBefore
-                    if (!consumeExtra(intent)) return@hookBefore
-                    open(activity)
+                    if (consume(intent)) pendingOpen = true
+                    if (activity is LauncherUI) drain(activity)
                 }
             }
         }
+
+        HostInfo.application.registerActivityLifecycleCallbacks(resumeCallbacks)
 
         BootReport.settingsEntryHooks = hooked
         if (hooked.isEmpty()) {
@@ -63,15 +87,18 @@ object SettingsEntryPoint {
         }
     }
 
-    private fun consumeExtra(intent: Intent): Boolean {
-        if (!intent.hasExtra(EXTRA_OPEN_SETTINGS)) return false
-        // 不消费掉的话，之后每次 onNewIntent 都会重新弹一次
+    private fun consume(intent: Intent?): Boolean {
+        if (intent == null || !intent.hasExtra(EXTRA_OPEN_SETTINGS)) return false
+        // Consume it, or every later onNewIntent would pop the settings again.
         intent.removeExtra(EXTRA_OPEN_SETTINGS)
         return true
     }
 
-    private fun open(activity: Activity) {
+    private fun drain(activity: LauncherUI) {
+        if (!pendingOpen) return
+        if (activity.isFinishing || !activity.isResumed) return
+        pendingOpen = false
         runCatching { showHideContactsSettings(activity) }
-            .onFailure { Logger.e(TAG, "diagnostics dialog failed", it) }
+            .onFailure { Logger.e(TAG, "settings dialog failed", it) }
     }
 }

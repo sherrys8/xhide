@@ -33,6 +33,8 @@
 - 签名块里的 `storeFile` 一类名字要加下划线前缀：非限定名会在 `SigningConfig` 属性和同名局部变量之间摇摆。
 - 钩子回调是 `HookParam.() -> Unit`（带接收者）：一律直接写 `thisObject` / `args` / `result`，写成 `{ param -> }` 会在 `runCatching` 里推不出类型。
 - 原生库（`dexkit`、`mmkv`）必须按绝对路径从模块 APK 的 `lib/arm64` 目录加载——微信进程里 `System.loadLibrary` 找的是宿主自己的搜索路径。**因此 `packaging.jniLibs.useLegacyPackaging = true` 是硬要求**：默认打包不解压 .so，那个目录会是空的（真机实测：装完 `lib/arm64/` 只有 `.` 和 `..`），dexkit 与 mmkv 一起加载失败。
+- **WCDB 的绑定参数是 `Object[]`，不是 `String[]`**：`com.tencent.wcdb.database.SQLiteDatabase.rawQuery(String, Object[])`，返回 `android.database.Cursor`（真实对象是 `com.tencent.wcdb.Cursor`，它继承 android 的 Cursor 接口，所以按 android 接口写没问题）。stub 里写成 `String[]` 会编译通过、真机 `NoSuchMethodError`，而且被 try/catch 吞掉后表现成"通讯录里没有联系人"——查询失败必须往外抛，不能返回空表。
+- **冷启动时别在 onCreate 里弹对话框**：那一刻 LauncherUI 还可能被微信换掉，窗口 token 失效会抛 `BadTokenException`。挂起标记，等 `onActivityResumed(LauncherUI)` 再弹（这也顺带满足"资源与主题就绪"）。
 - **隐藏平台类也要走 `libs/stubs`**：`android.app.ActivityThread`（前后台判定与 `getTopMostActivity` 要用）不在 android.jar 的公开 API 里，直接 import 是 `Unresolved reference`，只能像宿主类那样放一份 compileOnly stub。同理 `com.tencent.wcdb.database.SQLiteDatabase`。
 - `--package-id 0x69` 是硬要求，`Startup` 启动时断言 `res_inject_success` 的包号不是 0x7f；不加就会在微信进程内解析不到自己的字符串资源。
 - P0 故意不 minify，因此 APK 约 26 MB。收口前要开 R8 + keep 规则压体积，同时给 xposed 入口、委托属性名（缓存键依赖它不被混淆改名）留好 keep 规则。

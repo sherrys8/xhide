@@ -37,25 +37,24 @@ import dev.sherry.xhide.host.Database
 fun ContactPickerScreen(onDone: () -> Unit) {
     var contacts by remember { mutableStateOf<List<Database.Contact>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    var failed by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     val selected = remember { mutableStateOf(HideContacts.hiddenContacts.toSet()) }
 
     fun load() {
         loading = true
-        failed = false
+        failure = null
         // The host database is only reachable once WeChat has opened it, so this is retried by hand
         // rather than blocking the dialog.
         background {
             val result = runCatching { Database.friends() }
             mainPost {
-                contacts = result.getOrElse {
-                    Logger.e("ContactPicker", "friend query failed", it)
-                    failed = true
-                    loading = false
+                contacts = result.getOrElse { error ->
+                    Logger.e("ContactPicker", "friend query failed", error)
+                    failure = error.message ?: error::class.java.simpleName
                     emptyList()
                 }
-                if (result.isSuccess) loading = false
+                loading = false
             }
         }
     }
@@ -82,7 +81,7 @@ fun ContactPickerScreen(onDone: () -> Unit) {
 
         when {
             loading && contacts.isEmpty() -> Text("正在读取通讯录…")
-            failed -> Text("通讯录还没准备好（微信尚未打开数据库）。", color = MaterialTheme.colorScheme.error)
+            failure != null -> Text("读取失败：$failure", color = MaterialTheme.colorScheme.error)
             visible.isEmpty() -> Text("没有符合条件的联系人")
         }
 
