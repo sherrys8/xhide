@@ -21,10 +21,16 @@ class IconRestoreReceiver : BroadcastReceiver() {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             PackageManager.DONT_KILL_APP,
         )
+        context.packageManager.setComponentEnabledSetting(
+            ComponentName(context.packageName, MAIN_ACTIVITY),
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            PackageManager.DONT_KILL_APP,
+        )
     }
 
     companion object {
         const val ACTION = "dev.sherry.xhide.SHOW_ICON"
         const val ALIAS = "dev.sherry.xhide.LauncherAlias"
+        const val MAIN_ACTIVITY = "dev.sherry.xhide.ui.MainActivity"
     }
 }

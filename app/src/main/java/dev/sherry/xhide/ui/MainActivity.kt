@@ -8,7 +8,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +52,7 @@ import dev.sherry.xhide.R
 import dev.sherry.xhide.boot.SettingsEntryPoint
 import dev.sherry.xhide.core.ActivationProbe
 import dev.sherry.xhide.core.HostPackage
+import dev.sherry.xhide.core.IconRestoreReceiver
 import dev.sherry.xhide.core.LogExport
 import dev.sherry.xhide.core.showToast
 import kotlinx.coroutines.delay
@@ -146,15 +146,13 @@ private fun MainScreen(
                         Box(
                             modifier = Modifier
                                 .size(54.dp)
-                                .clip(CircleShape)
-                                .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                                .clip(CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Box(
-                                Modifier
-                                    .size(18.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                            Image(
+                                painter = painterResource(R.mipmap.ic_launcher),
+                                contentDescription = null,
+                                modifier = Modifier.size(54.dp).clip(CircleShape),
                             )
                         }
                         Spacer(Modifier.height(15.dp))
@@ -269,10 +267,15 @@ private fun ActivationChip(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Image(
-                painter = painterResource(R.mipmap.ic_launcher),
-                contentDescription = null,
-                modifier = Modifier.size(14.dp).clip(CircleShape),
+            Box(
+                Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (on) MaterialTheme.colorScheme.primary
+                        else if (checking) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.error
+                    ),
             )
             Text(
                 stringResource(
@@ -288,14 +291,15 @@ private fun ActivationChip(modifier: Modifier = Modifier) {
 }
 
 /**
- * The launcher entry is an activity-alias, so hiding it only disables that component: this Activity
- * stays reachable from 应用信息 / LSPosed 管理器 and the switch can flip back. DONT_KILL_APP keeps
- * the page alive through the very tap that hides the icon.
+ * The launcher entry is an activity-alias, but OEM launcher shortcuts often cache the concrete
+ * MainActivity component, so hiding flips BOTH: alias off removes the declared entry, MainActivity
+ * off makes the stale shortcut disappear too. DONT_KILL_APP keeps this page alive through the tap;
+ * recovery is the WeChat sheet's 重新显示 broadcast (IconRestoreReceiver re-enables both).
  */
 @Composable
 private fun IconHideRow() {
     val context = LocalContext.current
-    val alias = ComponentName(context.packageName, "dev.sherry.xhide.LauncherAlias")
+    val alias = ComponentName(context.packageName, IconRestoreReceiver.ALIAS)
     var hidden by remember {
         mutableStateOf(
             context.packageManager.getComponentEnabledSetting(alias) ==
@@ -304,10 +308,12 @@ private fun IconHideRow() {
     }
     fun apply(next: Boolean) {
         hidden = next
+        val state = if (next) PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        else PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        context.packageManager.setComponentEnabledSetting(alias, state, PackageManager.DONT_KILL_APP)
         context.packageManager.setComponentEnabledSetting(
-            alias,
-            if (next) PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            else PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            ComponentName(context.packageName, "dev.sherry.xhide.ui.MainActivity"),
+            state,
             PackageManager.DONT_KILL_APP,
         )
     }
