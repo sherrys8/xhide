@@ -2,7 +2,6 @@ package dev.sherry.xhide.ui
 
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -52,7 +51,7 @@ import dev.sherry.xhide.R
 import dev.sherry.xhide.boot.SettingsEntryPoint
 import dev.sherry.xhide.core.ActivationProbe
 import dev.sherry.xhide.core.HostPackage
-import dev.sherry.xhide.core.IconRestoreReceiver
+import dev.sherry.xhide.core.IconVisibility
 import dev.sherry.xhide.core.LogExport
 import dev.sherry.xhide.core.showToast
 import kotlinx.coroutines.delay
@@ -291,31 +290,18 @@ private fun ActivationChip(modifier: Modifier = Modifier) {
 }
 
 /**
- * The launcher entry is an activity-alias, but OEM launcher shortcuts often cache the concrete
- * MainActivity component, so hiding flips BOTH: alias off removes the declared entry, MainActivity
- * off makes the stale shortcut disappear too. DONT_KILL_APP keeps this page alive through the tap;
- * recovery is the WeChat sheet's 重新显示 broadcast (IconRestoreReceiver re-enables both).
+ * Hiding flips the alias AND MainActivity (OEM launcher shortcuts cache the concrete component).
+ * Recovery is the WeChat sheet's provider call — see IconVisibility for why a broadcast cannot
+ * wake the stopped app there.
  */
 @Composable
 private fun IconHideRow() {
     val context = LocalContext.current
-    val pm = context.packageManager
-    val alias = ComponentName(context.packageName, IconRestoreReceiver.ALIAS)
-    val main = ComponentName(context.packageName, IconRestoreReceiver.MAIN_ACTIVITY)
-    var hidden by remember { mutableStateOf(pm.getComponentEnabledSetting(alias) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) }
+    var hidden by remember { mutableStateOf(IconVisibility.isHidden(context)) }
     fun apply(next: Boolean) {
-        val state = if (next) PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-        else PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        runCatching {
-            pm.setComponentEnabledSetting(main, state, PackageManager.DONT_KILL_APP)
-            pm.setComponentEnabledSetting(alias, state, PackageManager.DONT_KILL_APP)
-        }.onFailure { android.util.Log.w("xhide/App", "icon toggle threw", it) }
-        val aliasState = pm.getComponentEnabledSetting(alias)
-        val mainState = pm.getComponentEnabledSetting(main)
-        android.util.Log.i("xhide/App", "icon toggle next=$next readback alias=$aliasState main=$mainState")
-        // The switch mirrors the readback, not the wish: a launcher that killed us mid-flip would
-        // otherwise show 已隐藏 while the icon is still there.
-        hidden = aliasState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        IconVisibility.setEnabled(context, !next)
+        // The switch mirrors the readback, not the wish.
+        hidden = IconVisibility.isHidden(context)
     }
     Row(
         modifier = Modifier

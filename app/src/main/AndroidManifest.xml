@@ -56,12 +56,9 @@
             </intent-filter>
         </receiver>
 
-        <receiver
-            android:name=".core.IconRestoreReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="dev.sherry.xhide.SHOW_ICON" />
-            </intent-filter>
-        </receiver>
+        <provider
+            android:name=".core.IconProvider"
+            android:authorities="dev.sherry.xhide.icon"
+            android:exported="true" />
     </application>
 </manifest>

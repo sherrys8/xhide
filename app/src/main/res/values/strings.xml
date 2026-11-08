@@ -17,6 +17,7 @@
     <string name="drawer_icon_desc">图标被隐藏、别处进不来时，点这里让模块重新显示桌面图标。</string>
     <string name="drawer_icon_action">重新显示</string>
     <string name="drawer_icon_sent">已发送恢复请求，桌面图标稍后会出现</string>
+    <string name="drawer_icon_failed">恢复请求发送失败</string>
     <string name="main_wechat_not_installed">未检测到微信</string>
     <string name="main_hero_tagline">按界面隐藏指定联系人</string>
     <string name="main_how_to_title">打开方式</string>

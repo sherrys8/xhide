@@ -1,7 +1,6 @@
 package dev.sherry.xhide.feature
 
 import android.app.Activity
-import android.content.Intent
 import android.os.Process
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +31,7 @@ import dev.sherry.xhide.boot.SettingsEntryPoint
 import dev.sherry.xhide.core.Boot
 import dev.sherry.xhide.core.DexResolve
 import dev.sherry.xhide.core.DexStatus
-import dev.sherry.xhide.core.IconRestoreReceiver
+import dev.sherry.xhide.core.IconVisibility
 import dev.sherry.xhide.core.LogExport
 import dev.sherry.xhide.core.Prefs
 import dev.sherry.xhide.core.background
@@ -633,20 +632,21 @@ private fun IconRestoreRow() {
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .clickable {
-                    // The hidden app sits in the stopped state (no launcher entry to wake it), and
-                    // stopped packages silently drop broadcasts without this flag — adb proved the
-                    // receiver never ran without it.
-                    context.sendBroadcast(
-                        Intent(IconRestoreReceiver.ACTION)
-                            .setComponent(
-                                android.content.ComponentName(
-                                    BuildConfig.APPLICATION_ID,
-                                    IconRestoreReceiver::class.java.name,
-                                ),
-                            )
-                            .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES),
+                    // A provider touch starts the stopped module even where OEM auto-start control
+                    // silently drops our broadcast (device-proven); the provider re-enables both
+                    // launcher components inside its own package.
+                    val sent = runCatching {
+                        context.contentResolver.call(
+                            android.net.Uri.parse("content://${IconVisibility.AUTHORITY}"),
+                            IconVisibility.METHOD_SHOW,
+                            null,
+                            null,
+                        )
+                    }.isSuccess
+                    showToast(
+                        context,
+                        context.getString(if (sent) R.string.drawer_icon_sent else R.string.drawer_icon_failed),
                     )
-                    showToast(context, context.getString(R.string.drawer_icon_sent))
                 }
                 .padding(start = 12.dp),
         )
