@@ -60,9 +60,9 @@
 
 P0 骨架与引导 → P1 状态机与名单 → P2 SQL 通路 → P3 装配层 → P4 朋友圈与红点 → P5 通话与通知 → P6 访问控制 → P7 定时 → P8 逐条对齐审计。P0 不通，后面全废。
 
-## 移植进度（2026-11-07 晚，代码落盘、未提交、未过 CI）
+## 移植进度（2026-11-08 校正：已提交、CI 全绿到 `7c27bd8`）
 
 - **P2~P7 已全部按 WCS 分支 `d75ee97c` 移植**：SqlRules（10 条 wrapper 规则 + FTS + 朋友圈 feed/评论改写，判据一字不差）、Lists/Search（MvvmList、群成员、收藏、视频号点赞、标签存储层、FTS 段+行视图、两个 FTS 任务）、Moments（红点 KV 68377、D0/d1 双链 strip、详情页三腿、分组徽标谓词）、ExtraSurfaces（最近转发两腿、存储空间 notifyDataSetChanged、状态重建）、Voip（VoIPMP 四钩 + multitalk + 记录三条 + legacy 栈）、Notifications（dealNotify + LightPush，独立 Feature）、Profile（行开关 + 验证页拦截）、Block（startActivity 内联 + onCreate finish）、Schedule（AlarmManager + catch-up，kotlinx-serialization）。
-- **这批代码没编译过**：本机 SDK 只有 android-34，compileSdk=37 装不了平台；CI 是唯一编译判据。第一次 push 前把 P8 审计当代码评审做一遍。
+- **编译判据只有 CI**：本机 SDK 只有 android-34，compileSdk=37 装不了平台。上面这批**已经推上去并全绿了**（`55fade8` 首次全绿 → `7c27bd8` V7 布局，中间 `a3205eb`/`2e59d94` 两次编译失败已修）。**P8 逐条对齐审计还没做**。完整过程记录见 `docs/development/xhide-session-record.md`。
 - 设置页 28 面开关已按 SurfaceGroup 分组接线；定时 UI 是极简版（每天 HH:mm + SHOW/HIDE，ONCE 只有存储层支持、无 UI）。
 - 已知降级：Profile 的 click-gate（WeContactPrefsScreenApi）没搬；ScheduleUi 的 527 行编辑器没搬；`FTS5MetaSOSHistory` 等越界面明确不在范围。
