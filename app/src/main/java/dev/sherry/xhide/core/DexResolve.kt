@@ -17,9 +17,7 @@ object DexResolve {
     private val stamp: String
         get() = "${HostInfo.versionName}/${HostInfo.versionCode}/$SCHEMA"
 
-    fun resolve(owners: List<DexOwner>) {
-        resetIfStale()
-
+    fun resolve(owners: List<DexOwner>, onProgress: ((BaseDexDelegate) -> Unit)? = null) {
         val delegates = owners.filter { it.appliesToCurrentProcess() }
             .flatMap { it.dexDelegates }
             .filter { !it.isResolved }
@@ -30,17 +28,22 @@ object DexResolve {
                 delegates.forEach { delegate ->
                     val key = cacheKeyFor(delegate)
                     val cached = Prefs.getString(key, "")
-                    if (cached.isNotEmpty() && restoreFromCache(delegate, cached)) return@forEach
+                    if (cached.isNotEmpty() && restoreFromCache(delegate, cached)) {
+                        onProgress?.invoke(delegate)
+                        return@forEach
+                    }
 
                     val found = delegate.resolve(bridge) ?: return@forEach
                     Prefs.putString(key, found)
                     Prefs.putStringSet(INDEX_KEY, Prefs.getStringSet(INDEX_KEY, emptySet()) + key)
+                    onProgress?.invoke(delegate)
                 }
             }
         }.onFailure { error ->
             Logger.e(TAG, "dex resolution crashed", error)
             delegates.filter { !it.isResolved }.forEach { delegate ->
                 delegate.markResolutionCrashed(error)
+                onProgress?.invoke(delegate)
             }
         }
     }
@@ -55,13 +58,22 @@ object DexResolve {
             .map { "${owner.ownerName}.${it.key}: ${it.diagnostic.message.orEmpty()}" to it.diagnostic.status }
     }
 
-    private fun resetIfStale() {
-        val previous = Prefs.getString(STAMP_KEY, "")
-        if (previous == stamp) return
-        Logger.i(TAG, "dropping dex cache: was=$previous now=$stamp")
+    /** True when the persisted stamp differs from the current build+SCHEMA: a from-scratch
+     *  resolution is required before features can install. */
+    fun isStale(): Boolean = Prefs.getString(STAMP_KEY, "") != stamp
+
+    /** Written only when a from-scratch resolution finishes, so 稍后 keeps asking next launch. */
+    fun commitStamp() {
+        Logger.i(TAG, "committing dex stamp: $stamp")
+        Prefs.putString(STAMP_KEY, stamp)
+    }
+
+    /** Drop the whole resolution record so the next launch re-resolves from scratch, with the
+     *  progress dialog. The settings sheet's 清除解析 is the only caller. */
+    fun clearCache() {
         Prefs.getStringSet(INDEX_KEY, emptySet()).forEach { Prefs.remove(it) }
         Prefs.putStringSet(INDEX_KEY, emptySet())
-        Prefs.putString(STAMP_KEY, stamp)
+        Prefs.putString(STAMP_KEY, "")
     }
 
     private fun restoreFromCache(delegate: BaseDexDelegate, descriptor: String): Boolean = runCatching {

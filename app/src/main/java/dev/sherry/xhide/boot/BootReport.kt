@@ -7,7 +7,6 @@ object BootReport {
     var processName: String = "-"
     var processKind: String = "-"
     var wechatVersion: String = "-"
-    var modulePath: String = "-"
     var nativeLibraries: String = "-"
     var resourcesInjected: Boolean = false
     var dexBridgeMatches: Int = -1

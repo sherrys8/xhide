@@ -18,7 +18,6 @@ class Entry : XposedModule() {
     override fun onModuleLoaded(param: ModuleLoadedParam) {
         Hooks.init(this)
         BootReport.framework = "$frameworkName $frameworkVersion (api $apiVersion)"
-        BootReport.modulePath = moduleApplicationInfo.sourceDir
     }
 
     override fun onPackageReady(param: PackageReadyParam) {

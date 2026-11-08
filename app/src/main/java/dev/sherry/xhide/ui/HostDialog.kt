@@ -25,7 +25,7 @@ import androidx.core.graphics.drawable.toDrawable
  * the ComposeView gets lifecycle and saved-state owners without an Activity, and the window theme is
  * a framework one because a host activity's theme is not ours to depend on.
  *
- * [bottomSheet] pins the window to the bottom of the screen at 62% height (the V7 drawer). Window
+ * [bottomSheet] pins the window to the bottom of the screen at 72% height (the V8 drawer). Window
  * dimensions are applied after show(), because a floating dialog window resets its layout params
  * when it is attached.
  */
@@ -108,7 +108,7 @@ fun showComposeDialog(
                 setGravity(Gravity.BOTTOM)
                 setLayout(
                     WindowManager.LayoutParams.MATCH_PARENT,
-                    (context.resources.displayMetrics.heightPixels * 0.62f).toInt(),
+                    (context.resources.displayMetrics.heightPixels * 0.72f).toInt(),
                 )
                 setDimAmount(0.5f)
                 // The stock dialog animation scales from the centre; a bottom sheet should not.
@@ -119,7 +119,7 @@ fun showComposeDialog(
 }
 
 /**
- * V7 settings drawer. The content lambda receives a dismiss callback so the sheet's close button
+ * V8 settings drawer. The content lambda receives a dismiss callback so the sheet's close button
  * can tear down the very dialog that hosts it.
  */
 fun showComposeSheet(

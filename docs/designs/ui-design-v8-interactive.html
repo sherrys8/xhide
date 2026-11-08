@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xhide · V8 新布局 可交互稿</title>
+<style>body{margin:0;padding:20px;background:light-dark(#f6f5f9,#17161c)}</style>
+</head>
+<body>
+<style>
+#xhv8{font-family:var(--font-sans,"Roboto","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif);color:var(--seed-fg,#1d1b20)}
+#xhv8 .x8-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+#xhv8 .x8-bar button{font:500 12px/1 var(--font-sans,system-ui);padding:7px 12px;border-radius:8px;border:1px solid var(--border-standard,#ccc);background:var(--card-bg,#fff);color:var(--seed-fg,#1d1b20);cursor:pointer}
+#xhv8 .x8-bar button[aria-pressed="true"]{background:var(--seed-primary,#4e5bce);border-color:var(--seed-primary,#4e5bce);color:#fff}
+#xhv8 .x8-note{font-size:12px;line-height:1.6;color:var(--seed-muted,#49454f);margin:0 0 16px;max-width:720px}
+#xhv8 .x8-stage{display:flex;flex-direction:column;align-items:center;gap:10px}
+#xhv8 .x8-cap{font-size:12px;color:var(--seed-muted,#49454f);margin:0}
+#xhv8 .x8-device{
+  --sf:#FEF7FF;--ink:#1D1B20;--ink2:#49454F;--card:#E7E0EC;--accent:#4E5BCE;--on-accent:#fff;
+  --line:rgba(29,27,32,.08);--sheet-a:86;--card-a:26;--bw:1px;--blur:24px;
+  position:relative;width:min(380px,100%);aspect-ratio:380/800;border-radius:24px;overflow:hidden;
+  background:var(--sf);color:var(--ink);box-shadow:0 0 0 1px rgba(0,0,0,.18);
+  font-family:"Roboto","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+}
+#xhv8 .x8-device.dark{--sf:#141218;--ink:#E6E0E9;--ink2:#CAC4D0;--card:#49454F;--accent:#8B96F2;--on-accent:#171c45;--line:rgba(230,224,233,.08)}
+#xhv8 .x8-device.solid{--sheet-a:100;--card-a:100;--bw:0px;--blur:0px}
+#xhv8 .x8-chat{position:absolute;inset:0;background:#ededed;color:#191919}
+#xhv8 .x8-nav{height:48px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid #d9d9d9;font-size:16px;font-weight:500}
+#xhv8 .x8-msgs{padding:14px 12px;display:flex;flex-direction:column;gap:14px}
+#xhv8 .x8-msg{display:flex;gap:8px}
+#xhv8 .x8-msg.out{flex-direction:row-reverse}
+#xhv8 .x8-ava{width:36px;height:36px;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+#xhv8 .x8-bub{max-width:66%;padding:9px 12px;border-radius:6px;background:#fff;font-size:14px;line-height:1.4}
+#xhv8 .x8-msg.out .x8-bub{background:#95ec69}
+#xhv8 .x8-dim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+#xhv8 .x8-sheet{position:absolute;left:0;right:0;bottom:0;height:72%;display:flex;flex-direction:column;overflow:hidden;border-radius:26px 26px 0 0;background:color-mix(in srgb,var(--sf) calc(var(--sheet-a)*1%),transparent);backdrop-filter:blur(var(--blur));border:var(--bw) solid var(--line);border-bottom:none}
+#xhv8 .x8-grab{width:34px;height:4px;border-radius:2px;margin:9px auto 0;flex:none;background:color-mix(in srgb,var(--ink) 16%,transparent)}
+#xhv8 .x8-head{display:flex;align-items:center;gap:10px;padding:12px 18px 13px;flex:none}
+#xhv8 .x8-title{flex:1;font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#xhv8 .x8-ibtn{width:28px;height:28px;flex:none;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink2);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+#xhv8 .x8-band{flex:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--accent) 9%,transparent);display:flex;align-items:center;gap:12px;padding:13px 18px}
+#xhv8 .x8-band.off{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+#xhv8 .x8-band-main{flex:1;min-width:0}
+#xhv8 .x8-word{display:flex;align-items:center;gap:7px;font-size:18px;font-weight:600}
+#xhv8 .x8-dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+#xhv8 .x8-band.off .x8-dot{background:var(--ink2)}
+#xhv8 .x8-meta{margin-top:3px;font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#xhv8 .x8-seg{flex:none;display:flex;gap:2px;margin:12px 16px 2px;padding:3px;border-radius:11px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#xhv8 .x8-seg button{flex:1;height:33px;border:0;border-radius:8px;background:none;color:var(--ink2);font:500 12px/1 system-ui;cursor:pointer}
+#xhv8 .x8-seg button[aria-selected="true"]{background:var(--accent);color:var(--on-accent)}
+#xhv8 .x8-pane{flex:1;min-height:0;overflow-y:auto;padding-bottom:26px;scrollbar-width:none}
+#xhv8 .x8-pane::-webkit-scrollbar{display:none}
+#xhv8 .x8-sect{display:flex;align-items:center;gap:8px;padding:16px 20px 7px;font-size:12px;color:var(--ink2)}
+#xhv8 .x8-sect .grow{flex:1}
+#xhv8 .x8-sect .note{font-size:11px}
+#xhv8 .x8-sect .act{border:0;background:none;padding:2px 0;cursor:pointer;font:500 12px/1 system-ui;color:var(--accent)}
+#xhv8 .x8-card{margin:0 14px 8px;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--card) calc(var(--card-a)*1%),transparent);border:var(--bw) solid var(--line)}
+#xhv8 .x8-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+#xhv8 .x8-row:last-child{border-bottom:0}
+#xhv8 .x8-row.click{cursor:pointer}
+#xhv8 button.x8-row,#xhv8 button.x8-kv{width:100%;appearance:none;background:none;color:inherit;font:inherit;text-align:left;border:0;border-bottom:1px solid var(--line)}
+#xhv8 button.x8-row:last-child,#xhv8 button.x8-kv:last-child{border-bottom:0}
+#xhv8 .x8-row.click:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+#xhv8 .x8-rowmain{flex:1;min-width:0}
+#xhv8 .x8-label{display:block;font-size:15px;line-height:1.35}
+#xhv8 .x8-desc{display:block;margin-top:3px;font-size:12px;line-height:1.45;color:var(--ink2)}
+#xhv8 .x8-val{font-size:12px;color:var(--ink2);white-space:nowrap}
+#xhv8 .x8-chev{font-size:14px;color:var(--ink2)}
+#xhv8 .x8-sw{position:relative;flex:none;width:52px;height:32px;border:0;border-radius:16px;background:color-mix(in srgb,var(--ink) 15%,transparent);cursor:pointer;padding:0}
+#xhv8 .x8-sw::after{content:"";position:absolute;top:6px;left:6px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28)}
+#xhv8 .x8-sw[aria-checked="true"]{background:var(--accent)}
+#xhv8 .x8-sw[aria-checked="true"]::after{left:auto;right:4px;top:4px;width:24px;height:24px}
+#xhv8 .x8-chips{display:flex;gap:6px;margin-top:10px}
+#xhv8 .x8-chips button{height:29px;padding:0 13px;border-radius:8px;border:0;background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink2);font:500 12px/1 system-ui;cursor:pointer}
+#xhv8 .x8-chips button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+#xhv8 .x8-foot{padding:14px 20px 0;margin:0;font-size:11px;line-height:1.7;color:var(--ink2)}
+#xhv8 .x8-kv{display:grid;grid-template-columns:82px 1fr;gap:2px 10px;padding:8px 16px;border-bottom:1px solid var(--line);font-size:11px;line-height:1.5;cursor:pointer}
+#xhv8 .x8-kv:last-child{border-bottom:0}
+#xhv8 .x8-kv span{color:var(--ink2)}
+#xhv8 .x8-kv b{font-weight:400;word-break:break-all}
+#xhv8 .x8-time{font-size:15px;font-weight:500;flex:1}
+#xhv8 .x8-del{border:0;background:none;color:var(--accent);font:500 12px/1 system-ui;cursor:pointer;padding:4px 0 4px 12px}
+#xhv8 .x8-edit{padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+#xhv8 .x8-edit input{height:40px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--ink) 4%,transparent);color:var(--ink);padding:0 12px;font:400 14px/1 system-ui;outline:none}
+#xhv8 .x8-edit .btns{display:flex;justify-content:flex-end;gap:10px}
+#xhv8 .x8-edit .btns button{border:0;border-radius:8px;padding:8px 14px;font:500 12px/1 system-ui;cursor:pointer}
+#xhv8 .x8-edit .ok{background:var(--accent);color:var(--on-accent)}
+#xhv8 .x8-edit .no{background:none;color:var(--ink2)}
+#xhv8 .x8-pick{display:flex;flex-direction:column;flex:1;min-height:0}
+#xhv8 .x8-search{flex:none;display:flex;align-items:center;height:40px;margin:2px 16px 10px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+#xhv8 .x8-search input{flex:1;border:0;background:none;outline:none;color:var(--ink);font:400 13px/1 system-ui}
+#xhv8 .x8-search input::placeholder{color:var(--ink2)}
+#xhv8 .x8-plist{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+#xhv8 .x8-crow{display:flex;align-items:center;gap:11px;width:100%;padding:10px 18px;border:0;background:none;text-align:left;cursor:pointer;color:inherit;font:inherit}
+#xhv8 .x8-box{width:19px;height:19px;flex:none;border-radius:5px;border:2px solid color-mix(in srgb,var(--ink) 32%,transparent);display:flex;align-items:center;justify-content:center;color:var(--on-accent);font-size:12px}
+#xhv8 .x8-crow[aria-checked="true"] .x8-box{background:var(--accent);border-color:var(--accent)}
+#xhv8 .x8-crow .nm{display:block;font-size:14px}
+#xhv8 .x8-crow .wx{display:block;margin-top:1px;font-size:10.5px;color:var(--ink2)}
+#xhv8 .x8-pact{flex:none;display:flex;align-items:center;gap:8px;padding:11px 16px 20px;border-top:1px solid var(--line)}
+#xhv8 .x8-pact .t{border:0;background:none;padding:8px 10px;cursor:pointer;color:var(--ink2);font:500 12.5px/1 system-ui}
+#xhv8 .x8-pact .f{margin-left:auto;border:0;padding:11px 22px;border-radius:10px;cursor:pointer;background:var(--accent);color:var(--on-accent);font:600 12.5px/1 system-ui}
+#xhv8 .x8-app{position:absolute;inset:0;display:none;flex-direction:column;padding:20px 14px;background:var(--sf);overflow-y:auto;scrollbar-width:none}
+#xhv8 .x8-device.scene-app .x8-chat,#xhv8 .x8-device.scene-app .x8-dim,#xhv8 .x8-device.scene-app .x8-sheet{display:none}
+#xhv8 .x8-device.scene-app .x8-app{display:flex}
+#xhv8 .x8-hero{position:relative;border-radius:22px;padding:26px 22px;background:color-mix(in srgb,var(--card) 40%,transparent)}
+#xhv8 .x8-logo{width:54px;height:54px;border-radius:50%;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center}
+#xhv8 .x8-logo i{width:18px;height:18px;border-radius:50%;background:color-mix(in srgb,var(--accent) 55%,transparent)}
+#xhv8 .x8-appname{margin-top:15px;font-size:36px;font-weight:800}
+#xhv8 .x8-tag{margin-top:6px;font-size:12px;color:var(--ink2)}
+#xhv8 .x8-act{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:6px;border:0;border-radius:20px;padding:5px 10px;cursor:pointer;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink2);font:500 11px/1 system-ui}
+#xhv8 .x8-act.off{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#xhv8 .x8-act i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+#xhv8 .x8-act.off i{background:#B3261E}
+#xhv8 .x8-cta{margin-top:14px;height:52px;border:0;border-radius:18px;background:var(--accent);color:var(--on-accent);font:700 16px/1 system-ui;cursor:pointer}
+#xhv8 .x8-app .x8-sect{padding:18px 4px 8px}
+#xhv8 .x8-app .x8-card{margin:0}
+#xhv8 .x8-info{padding:13px 16px}
+#xhv8 .x8-info b{display:block;font-size:16px;font-weight:600}
+#xhv8 .x8-info span{display:block;margin-top:5px;font-size:12px;line-height:20px;color:var(--ink2);white-space:pre-line;word-break:break-all}
+#xhv8 .x8-ver{margin-top:18px;text-align:center;font-size:11px;color:var(--ink2)}
+#xhv8 .x8-toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);padding:9px 15px;border-radius:20px;max-width:80%;background:color-mix(in srgb,var(--ink) 88%,transparent);color:var(--sf);font-size:11.5px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#xhv8 .x8-toast.show{opacity:1}
+#xhv8 .x8-ovl{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:15}
+#xhv8 .x8-device.ovling .x8-sheet{display:none}
+#xhv8 .x8-rcard{width:86%;max-height:82%;display:flex;flex-direction:column;gap:14px;background:var(--sf);color:var(--ink);border-radius:22px;padding:22px 20px}
+#xhv8 .x8-rcard h3{margin:0;font-size:18px;font-weight:600}
+#xhv8 .x8-rcard p{margin:0;font-size:12px;line-height:1.55;color:var(--ink2)}
+#xhv8 .x8-pbar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden}
+#xhv8 .x8-pfill{height:100%;border-radius:3px;background:var(--accent);transition:width .12s linear}
+#xhv8 .x8-prow{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2)}
+#xhv8 .x8-rlist{overflow-y:auto;max-height:250px;scrollbar-width:none}
+#xhv8 .x8-rrow{display:flex;gap:8px;padding:5px 0;font-size:11px}
+#xhv8 .x8-rrow .k{flex:1;word-break:break-all;color:var(--ink2)}
+#xhv8 .x8-rbtns{display:flex;gap:10px}
+#xhv8 .x8-rbtns button{flex:1;border:0;border-radius:10px;padding:10px 0;font:600 13px/1 system-ui;cursor:pointer}
+#xhv8 .x8-rbtns .no{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink2)}
+#xhv8 .x8-rbtns .ok{background:var(--accent);color:var(--on-accent)}
+@media (prefers-reduced-motion:reduce){#xhv8 .x8-toast{transition:none}}
+</style>
+
+<div id="xhv8">
+  <div class="x8-bar">
+    <button data-scene="wechat" aria-pressed="true">微信内</button>
+    <button data-scene="app" aria-pressed="false">模块 App</button>
+    <button data-theme="dark" aria-pressed="false">深色</button>
+    <button data-theme="solid" aria-pressed="false">实心</button>
+    <button data-sim="act" aria-pressed="false">模拟未激活</button>
+    <button data-sim="err" aria-pressed="false">模拟解析报错</button>
+    <button data-demo="1">演示解析过程</button>
+  </div>
+  <p class="x8-note">布局按新布局稿：72% 抽屉、状态带、三 Tab、隐藏面钻取、次要项沉「更多」。内容为真实 28 面与现有文案；配色保持产品靛蓝 / 莫奈 / 深浅主题。可点击操作，改动不保存。</p>
+  <div class="x8-stage">
+    <div class="x8-device" id="x8dev">
+      <div class="x8-chat" aria-hidden="true">
+        <div class="x8-nav"><span>‹</span><span>周末羽毛球群</span></div>
+        <div class="x8-msgs">
+          <div class="x8-msg"><span class="x8-ava" style="background:#5b8def">哲</span><span class="x8-bub">晚上七点老地方见</span></div>
+          <div class="x8-msg out"><span class="x8-ava" style="background:#e8a04c">我</span><span class="x8-bub">收到，我带球</span></div>
+          <div class="x8-msg"><span class="x8-ava" style="background:#5b8def">哲</span><span class="x8-bub">场地已订好，直接来就行</span></div>
+        </div>
+      </div>
+      <div class="x8-dim" aria-hidden="true"></div>
+      <div class="x8-sheet" id="x8sheet"></div>
+      <div class="x8-app" id="x8app"></div>
+      <div class="x8-toast" id="x8toast" role="status" aria-live="polite"></div>
+      <div class="x8-ovl" id="x8ovl" style="display:none"></div>
+    </div>
+    <p class="x8-cap" id="x8cap"></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('xhv8');
+  var dev = document.getElementById('x8dev');
+  var sheet = document.getElementById('x8sheet');
+  var TABS = ['状态', '隐藏面', '更多'];
+
+  var SURF = [
+    { id: 'conv', name: '会话与消息', items: [
+      { k: 'chatList', n: '会话列表', on: true },
+      { k: 'unread', n: '未读角标', d: '这一面靠把会话标成已读实现，被清掉的未读事后无法还原。想保留那条已收到的消息痕迹就别开。', on: false },
+      { k: 'mute', n: '自动免打扰', d: '加入名单时立刻开免打扰；从名单里取消不会还原原来的免打扰状态。', on: false },
+      { k: 'notif', n: '消息通知', on: true },
+      { k: 'homeDot', n: '会话列表标题栏红点', on: true },
+      { k: 'team', n: '微信团队提醒', on: false },
+      { k: 'pat', n: '拍一拍', d: '来自隐藏联系人的拍一拍会被直接丢弃：那一行根本不落库，也不摘要、不置顶。', on: false }
+    ] },
+    { id: 'contact', name: '通讯录与搜索', items: [
+      { k: 'contacts', n: '通讯录', on: true },
+      { k: 'tags', n: '通讯录标签', d: '标签成员改在存储层筛，代价是按标签群发时隐藏联系人也收不到。', on: false },
+      { k: 'newFriends', n: '新的朋友', on: false },
+      { k: 'groupMembers', n: '群成员列表', on: false },
+      { k: 'search', n: '全局搜索', on: true }
+    ] },
+    { id: 'moments', name: '朋友圈与视频号', items: [
+      { k: 'moments', n: '朋友圈消息', on: false },
+      { k: 'inline', n: '朋友圈互动', on: false },
+      { k: 'groupIcon', n: '朋友圈分组图标', on: false },
+      { k: 'discover', n: '发现页红点', on: false },
+      { k: 'finderLike', n: '视频号点赞', on: false }
+    ] },
+    { id: 'call', name: '通话', items: [
+      { k: 'voip', n: '音视频通话', d: '只开这一面是本机不响不显示，对方仍会响到 60 秒超时；要自动拒接，请同时打开「自动拒绝音视频通话」。', on: false }
+    ] },
+    { id: 'access', name: '访问控制', items: [
+      { k: 'blockChat', n: '禁止进入聊天', on: false },
+      { k: 'blockProfile', n: '禁止查看资料', on: false },
+      { k: 'stranger', n: '资料模拟非好友', on: false },
+      { k: 'blockReq', n: '拦截提交加好友', on: false },
+      { k: 'momentsEntry', n: '隐藏资料页朋友圈入口', on: false }
+    ] },
+    { id: 'other', name: '其他入口', items: [
+      { k: 'favorites', n: '收藏', on: false },
+      { k: 'exdevice', n: '微信运动', on: false },
+      { k: 'recentForward', n: '最近转发', on: false },
+      { k: 'storage', n: '存储空间管理', on: false },
+      { k: 'status', n: '状态', on: false }
+    ] }
+  ];
+  var AUTO_REJECT = { k: 'autoReject', n: '自动拒绝音视频通话', d: '配合「音视频通话」面使用：本机不响不显示，并代替你拒接，对方会看到已拒绝。', on: false };
+
+  var FRIENDS = [
+    { name: '阿哲', wxid: 'wxid_azhe_0512', t: 300 },
+    { name: '小满', wxid: 'wxid_xiaoman_77', t: 500 },
+    { name: '陈澄', wxid: 'chencheng_dev', t: 450 },
+    { name: '王芳', wxid: 'wangfang_1990', t: 200 },
+    { name: '刘洋', wxid: 'liuyang_sport', t: 350 },
+    { name: '赵磊', wxid: 'zhaolei_music', t: 100 }
+  ];
+
+  var DIAG = [
+    ['注入框架', 'LSPosed 2.1.1 (api 102)'],
+    ['进程', 'com.tencent.mm (main)'],
+    ['微信版本', '8.0.76 (3140)'],
+    ['原生库', '-'],
+    ['模块资源', '已注入'],
+    ['sqlite 查询入口', '已解析'],
+    ['设置入口', 'inputBar, settingsPage'],
+    ['偏好存储', '可读写（files/mmkv）']
+  ];
+
+  var RESOLVE = [
+    ['隐藏联系人', 'methodPatMsgInsert', 'ok'],
+    ['隐藏联系人', 'methodVoipMpLaunchIncomingCard', 'ok'],
+    ['隐藏联系人', 'methodVoipMpStartRing', 'ok'],
+    ['隐藏联系人', 'methodSnsInfoToSnsStruct', 'ok'],
+    ['隐藏联系人', 'methodSnsSyncUpdateRedDotCache', 'ok'],
+    ['隐藏联系人', 'methodAddressMvvmListPreprocessList', 'ok'],
+    ['隐藏联系人', 'methodFinderLikeDrawerRefresh', 'expected'],
+    ['隐藏联系人', 'methodLabelUserNamesById', 'expected'],
+    ['隐藏联系人', 'methodRecentForwardList', 'expected'],
+    ['会话桥', 'methodSqliteWrapperRawQuery', 'ok'],
+    ['会话桥', 'methodNotifyConversationChanged', 'ok'],
+    ['设置入口', 'classBaseSettingItem', 'ok'],
+    ['设置入口', 'classSettingLocation', 'ok']
+  ];
+
+  var S = {
+    scene: 'wechat', tab: 0, view: null,
+    master: true, entry: true, leave: true, lock: false, long: true, triple: false,
+    glass: true, monet: true, autoReject: false,
+    order: ['wxid_xiaoman_77', 'wxid_azhe_0512'], porder: null, q: '',
+    sched: [{ t: '23:30', a: 'hide' }, { t: '07:30', a: 'show' }],
+    adding: false, draftT: '', draftA: 'hide',
+    vals: { away: '350', longMs: '500', tripleMs: '500', set: '#set', show: '#show', hide: '#hide', hintShow: '', hintHide: '' },
+    edit: null, diag: false, resolveOpen: false, simErr: false,
+    demoIdx: null, ovl: null,
+    act: true, probing: false
+  };
+  var T = { dark: false };
+
+  function groupById(id) { for (var i = 0; i < SURF.length; i++) if (SURF[i].id === id) return SURF[i]; return SURF[0]; }
+  function surfOn() { return SURF.reduce(function (a, g) { return a + g.items.filter(function (i) { return i.on; }).length; }, 0); }
+  function groupCount(g) {
+    var n = g.items.filter(function (i) { return i.on; }).length;
+    var total = g.items.length;
+    if (g.id === 'call') { total += 1; if (S.autoReject) n += 1; }
+    return [n, total];
+  }
+  function sw(key, on, label) {
+    return '<button class="x8-sw" role="switch" aria-checked="' + on + '" data-act="toggle" data-key="' + key + '" aria-label="' + label + '"></button>';
+  }
+  function rowSw(label, desc, key, on) {
+    return '<div class="x8-row"><span class="x8-rowmain"><span class="x8-label">' + label + '</span>' +
+      (desc ? '<span class="x8-desc">' + desc + '</span>' : '') + '</span>' + sw(key, on, label) + '</div>';
+  }
+  function chev() { return '<span class="x8-chev">›</span>'; }
+
+  function bandHTML() {
+    var meta = S.master
+      ? S.order.length + ' 位密友 · ' + surfOn() + ' 个界面 · ' + (S.leave ? '离开微信后生效' : (S.lock ? '息屏后生效' : '手动触发后生效'))
+      : '总开关已关，两个运行期状态都已复位';
+    return '<div class="x8-band' + (S.master ? '' : ' off') + '"><div class="x8-band-main">' +
+      '<div class="x8-word"><i class="x8-dot"></i><span>' + (S.master ? '隐藏中' : '已关闭') + '</span></div>' +
+      '<div class="x8-meta">' + meta + '</div></div>' + sw('master', S.master, '启用密友') + '</div>';
+  }
+  function headHTML() {
+    if (S.view === 'picker') return '<div class="x8-head"><button class="x8-ibtn" data-act="back" aria-label="返回">‹</button><span class="x8-title">配置隐藏列表</span></div>';
+    if (S.view) return '<div class="x8-head"><button class="x8-ibtn" data-act="back" aria-label="返回">‹</button><span class="x8-title">' + groupById(S.view).name + '</span></div>';
+    return '<div class="x8-head"><span class="x8-title">密友设置</span><button class="x8-ibtn" data-act="close" aria-label="关闭">✕</button></div>';
+  }
+  function segHTML() {
+    return '<div class="x8-seg" role="tablist">' + TABS.map(function (t, i) {
+      return '<button role="tab" aria-selected="' + (S.tab === i) + '" data-act="tab" data-i="' + i + '">' + t + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function statePane() {
+    return '<div class="x8-sect">名单与入口</div><div class="x8-card">' +
+      '<button class="x8-row click" data-act="drill" data-target="picker"><span class="x8-rowmain"><span class="x8-label">隐藏名单</span><span class="x8-desc">只在本人设备上生效，不同步</span></span><span class="x8-val">' + S.order.length + ' 人</span>' + chev() + '</button>' +
+      rowSw('设置页开关', '如果打开这个开关，则在微信设置页显示这个xhide；关闭则不显示。', 'entry', S.entry) +
+      '</div>' +
+      '<div class="x8-sect">时机</div><div class="x8-card">' +
+      rowSw('离开微信时隐藏', '切到别的应用或按 Home 后进入隐藏态，回前台不自动恢复。', 'leave', S.leave) +
+      rowSw('息屏时隐藏', '息屏后进入隐藏态，解锁不恢复。', 'lock', S.lock) +
+      '<div class="x8-row"><span class="x8-rowmain"><span class="x8-label">恢复显示</span><span class="x8-desc">隐藏态不会自己恢复，需要手动触发</span><span class="x8-chips">' +
+      '<button aria-pressed="' + S.long + '" data-act="recover" data-v="long">长按</button>' +
+      '<button aria-pressed="' + S.triple + '" data-act="recover" data-v="triple">三击</button>' +
+      '</span></span></div></div>' +
+      '<div class="x8-sect">外观<span class="grow"></span><span class="note">仅本弹窗</span></div><div class="x8-card">' +
+      rowSw('半透明', '卡片与弹窗半透明 + 模糊背景 + 高光描边；关闭后为实心平面。', 'glass', S.glass) +
+      rowSw('莫奈取色', '从系统壁纸提取色相生成整套配色；关闭后使用固定靛蓝。', 'monet', S.monet) +
+      '</div><p class="x8-foot">判定延时、指令与定时都在「更多」里，不再挤在这一页。</p>';
+  }
+
+  function surfacesPane() {
+    return '<div class="x8-sect">已开 ' + surfOn() + ' 个界面</div>' +
+      '<div class="x8-card">' + SURF.map(function (g) {
+        var c = groupCount(g);
+        var names = g.items.filter(function (i) { return i.on; }).map(function (i) { return i.n; });
+        if (g.id === 'call' && S.autoReject) names.push(AUTO_REJECT.n);
+        return '<button class="x8-row click" data-act="drill" data-target="' + g.id + '"><span class="x8-rowmain"><span class="x8-label">' + g.name + '</span><span class="x8-desc">' + (names.length ? names.join(' · ') : '全部关闭') + '</span></span><span class="x8-val">' + c[0] + '/' + c[1] + '</span>' + chev() + '</button>';
+      }).join('') + '</div>' +
+      '<p class="x8-foot">点进任意一组可以逐项开关；破坏性面的代价写在开关旁边。</p>';
+  }
+
+  function groupPane() {
+    var g = groupById(S.view);
+    var c = groupCount(g);
+    var rows = g.items.map(function (i) {
+      return '<div class="x8-row"><span class="x8-rowmain"><span class="x8-label">' + i.n + '</span>' + (i.d ? '<span class="x8-desc">' + i.d + '</span>' : '') + '</span>' +
+        '<button class="x8-sw" role="switch" aria-checked="' + i.on + '" data-act="item" data-k="' + i.k + '" aria-label="' + i.n + '"></button></div>';
+    }).join('');
+    if (g.id === 'call') {
+      rows += '<div class="x8-row"><span class="x8-rowmain"><span class="x8-label">' + AUTO_REJECT.n + '</span><span class="x8-desc">' + AUTO_REJECT.d + '</span></span>' +
+        '<button class="x8-sw" role="switch" aria-checked="' + S.autoReject + '" data-act="item" data-k="autoReject" aria-label="' + AUTO_REJECT.n + '"></button></div>';
+    }
+    return '<div class="x8-sect">该组 ' + c[0] + '/' + c[1] + ' 已开</div><div class="x8-card">' + rows + '</div>';
+  }
+
+  function editRow(key, label, numeric) {
+    if (S.edit && S.edit.key === key) {
+      return '<div class="x8-edit"><input id="x8edit" type="text" inputmode="' + (numeric ? 'numeric' : 'text') + '" value="' + S.edit.value + '" autocomplete="off">' +
+        '<span class="btns"><button class="no" data-act="edit-cancel">取消</button><button class="ok" data-act="edit-save">确定</button></span></div>';
+    }
+    var v = S.vals[key];
+    return '<button class="x8-row click" data-act="edit" data-key="' + key + '"><span class="x8-rowmain"><span class="x8-label">' + label + '</span></span><span class="x8-val">' + (v === '' ? '未设置' : v) + '</span>' + chev() + '</button>';
+  }
+
+  function morePane() {
+    var html = '<div class="x8-sect">指令</div><div class="x8-card">' +
+      editRow('set', '设置指令') + editRow('show', '显示指令') + editRow('hide', '恢复隐藏指令') + '</div>' +
+      '<p class="x8-foot">在任意聊天的输入框里打这条指令，就能在微信内打开本页，不必回模块 App。</p>';
+
+    html += '<div class="x8-sect">参数</div><div class="x8-card">' +
+      editRow('away', '离开判定延时（毫秒）', true) + editRow('longMs', '长按判定时长（毫秒）', true) + editRow('tripleMs', '三击判定间隔（毫秒）', true) + '</div>';
+
+    html += '<div class="x8-sect">提示文案</div><div class="x8-card">' + editRow('hintShow', '显示后的提示文案') + editRow('hintHide', '恢复隐藏后的提示文案') + '</div>';
+
+    html += '<div class="x8-sect">定时<span class="grow"></span><span class="note">HH:mm · 动作二选一</span></div><div class="x8-card">';
+    if (!S.sched.length && !S.adding) html += '<div class="x8-row"><span class="x8-desc">还没有定时项。添加一条每天定点切换显示状态。</span></div>';
+    html += S.sched.map(function (s, i) {
+      return '<div class="x8-row"><span class="x8-time">每天 ' + s.t + '</span><span class="x8-val">' + (s.a === 'hide' ? '到点隐藏' : '到点显示') + '</span><button class="x8-del" data-act="delsched" data-i="' + i + '">删除</button></div>';
+    }).join('');
+    if (S.adding) {
+      html += '<div class="x8-edit"><input id="x8sched" type="text" placeholder="HH:mm" value="' + S.draftT + '" autocomplete="off">' +
+        '<span class="x8-chips" style="margin-top:0"><button aria-pressed="' + (S.draftA === 'show') + '" data-act="draft-a" data-v="show">到点显示</button><button aria-pressed="' + (S.draftA === 'hide') + '" data-act="draft-a" data-v="hide">到点隐藏</button></span>' +
+        '<span class="btns"><button class="no" data-act="sched-cancel">取消</button><button class="ok" data-act="sched-save">确定</button></span></div>';
+    } else {
+      html += '<button class="x8-row click" data-act="addsched"><span class="x8-rowmain"><span class="x8-label" style="color:var(--accent)">新增时段</span></span><span class="x8-val">+</span></button>';
+    }
+    html += '</div>';
+
+    html += diagCard();
+    html += '<p class="x8-foot" style="text-align:center">git+7c27bd8</p>';
+    return html;
+  }
+
+  function resolveList() {
+    var list = RESOLVE.slice();
+    if (S.simErr) list = list.concat([
+      ['隐藏联系人', 'methodSelectConvStateFactory', 'bad'],
+      ['设置入口', 'methodPersonalInfoGetGroupNameResId', 'bad']
+    ]);
+    return list;
+  }
+
+  function diagCard() {
+    var list = resolveList();
+    var ok = list.filter(function (r) { return r[2] === 'ok'; }).length;
+    var bad = list.filter(function (r) { return r[2] === 'bad'; }).length;
+    var exp = list.filter(function (r) { return r[2] === 'expected'; }).length;
+    var st = { ok: '已解析', bad: '未解析', expected: '预期缺失' };
+    var html = '<div class="x8-sect">诊断</div><div class="x8-card">' +
+      '<button class="x8-row click" data-act="diag"><span class="x8-rowmain"><span class="x8-label">运行信息</span><span class="x8-desc">注入框架、进程、存储入口</span></span><span class="x8-val">' + DIAG.length + ' 项</span><span class="x8-chev" style="display:inline-block;transform:rotate(' + (S.diag ? 90 : 0) + 'deg)">›</span></button>' +
+      (S.diag ? DIAG.map(function (r) { return '<button class="x8-kv" data-act="copy" data-text="' + r[1] + '"><span>' + r[0] + '</span><b>' + r[1] + '</b></button>'; }).join('') : '') +
+      '<button class="x8-row click" data-act="resolve" id="x8resolveRow"><span class="x8-rowmain"><span class="x8-label">解析过程</span><span class="x8-desc">点开看每个成员的解析状态</span></span><span class="x8-val">' + ok + ' 已解析 · ' + bad + ' 未解析 · ' + exp + ' 预期缺失</span><span class="x8-chev" style="display:inline-block;transform:rotate(' + (S.resolveOpen ? 90 : 0) + 'deg)">›</span></button>' +
+      (S.resolveOpen ? list.map(function (r) {
+        return '<div class="x8-row" style="padding:6px 16px"><span class="x8-rowmain"><span class="x8-desc" style="margin-top:0;word-break:break-all">' + r[0] + ' / ' + r[1] + '</span></span><span class="x8-val" style="color:' + (r[2] === 'bad' ? '#B3261E' : 'var(--ink2)') + '">' + st[r[2]] + '</span></div>';
+      }).join('') : '') +
+      '<div class="x8-row"><span class="x8-rowmain"><span class="x8-label">清除解析</span><span class="x8-desc">清除后解析记录作废，重启微信重新解析</span></span><button class="x8-del" style="color:#B3261E" data-act="clear-resolve">清除</button></div>' +
+      (S.simErr ? '<div class="x8-row" style="display:block"><span class="x8-desc" style="color:#B3261E">Dex 隐藏联系人: methodSelectConvStateFactory 未解析（no method matched）</span><span class="x8-desc" style="color:#B3261E">Dex 设置入口: methodPersonalInfoGetGroupNameResId 未解析（no method matched）</span><button class="x8-cta" style="margin-top:10px;height:40px;font-size:13px;width:100%" data-act="export">导出日志</button></div>' : '') +
+      '</div>';
+    return html;
+  }
+
+  function pickList() {
+    var q = S.q.trim().toLowerCase();
+    var order = S.porder || S.order;
+    var list = FRIENDS.map(function (f, i) { return { f: f, i: i }; }).filter(function (o) {
+      return !q || o.f.name.toLowerCase().indexOf(q) > -1 || o.f.wxid.toLowerCase().indexOf(q) > -1;
+    });
+    list.sort(function (a, b) {
+      var sa = order.indexOf(a.f.wxid) > -1, sb = order.indexOf(b.f.wxid) > -1;
+      if (sa !== sb) return sa ? -1 : 1;
+      return b.f.t - a.f.t;
+    });
+    if (!list.length) return '<p class="x8-foot" style="text-align:center;padding:26px 20px">没有符合条件的联系人</p>';
+    return list.map(function (o) {
+      var on = order.indexOf(o.f.wxid) > -1;
+      return '<button class="x8-crow" role="checkbox" aria-checked="' + on + '" data-act="pick" data-w="' + o.f.wxid + '"><span class="x8-box">' + (on ? '✓' : '') + '</span><span><span class="nm">' + o.f.name + '</span><span class="wx">' + o.f.wxid + '</span></span></button>';
+    }).join('');
+  }
+  function pickerPane() {
+    return '<div class="x8-pick"><div class="x8-search"><input id="x8q" type="text" placeholder="搜索昵称、备注或 wxid" value="' + S.q + '" autocomplete="off"></div>' +
+      '<div class="x8-plist" id="x8plist">' + pickList() + '</div>' +
+      '<div class="x8-pact"><button class="t" data-act="reload">重新读取</button><button class="t" data-act="cancel">取消</button><button class="f" data-act="save">保存</button></div></div>';
+  }
+
+  function paneHTML() {
+    if (S.view === 'picker') return pickerPane();
+    if (S.view) return groupPane();
+    if (S.tab === 1) return surfacesPane();
+    if (S.tab === 2) return morePane();
+    return statePane();
+  }
+
+  function render(keepScroll) {
+    var old = sheet.querySelector('.x8-pane');
+    var scroll = keepScroll && old ? old.scrollTop : 0;
+    dev.classList.toggle('dark', T.dark);
+    dev.classList.toggle('solid', !S.glass);
+    dev.classList.toggle('scene-app', S.scene === 'app');
+    var isPick = S.view === 'picker';
+    sheet.innerHTML = '<div class="x8-grab"></div>' + headHTML() +
+      (S.view ? '' : bandHTML() + segHTML()) +
+      '<div class="x8-pane"' + (isPick ? ' style="display:flex;flex-direction:column;overflow:hidden"' : '') + '>' + paneHTML() + '</div>';
+    if (scroll) { var np = sheet.querySelector('.x8-pane'); if (np) np.scrollTop = scroll; }
+    document.getElementById('x8cap').textContent =
+      S.scene === 'app' ? '模块 App 主页 · 布局不变 · 右上为激活状态' :
+      (S.view === 'picker' ? '微信内 72% 抽屉 · 配置隐藏列表（已选置顶 · 聊天时间从新到旧）' :
+        S.view ? '微信内 72% 抽屉 · ' + groupById(S.view).name + '（组内）' :
+          '微信内 72% 抽屉 · ' + TABS[S.tab] + '页');
+    var sb = root.querySelector('[data-theme="solid"]'); if (sb) sb.setAttribute('aria-pressed', String(!S.glass));
+    var db = root.querySelector('[data-theme="dark"]'); if (db) db.setAttribute('aria-pressed', String(T.dark));
+  }
+
+  function renderApp() {
+    var word = S.probing ? '检测中' : (S.act ? '已激活' : '未激活');
+    document.getElementById('x8app').innerHTML =
+      '<div class="x8-hero"><button class="x8-act' + (S.act && !S.probing ? '' : ' off') + '" data-act="reprobe"><i></i>' + word + '</button>' +
+      '<div class="x8-logo"><i></i></div><div class="x8-appname">xhide</div><div class="x8-tag">按界面隐藏指定联系人</div></div>' +
+      '<button class="x8-cta" data-act="app-open">打开微信里的密友设置</button>' +
+      '<div class="x8-sect">打开方式</div><div class="x8-card"><div class="x8-info"><b>两种方式</b><span>① 点击上方按钮，自动跳转微信并弹出设置页\n② 在任意聊天的输入框输入 #set 直接唤起</span></div></div>' +
+      '<div class="x8-sect">日志导出</div><div class="x8-card"><div class="x8-info"><b>一键导出</b><span>复制微信侧的 xhide 日志到 Download/xhide/，导出后提示会写明完整路径。</span></div><div style="padding:0 16px 16px"><button class="x8-cta" style="margin-top:0;height:44px;font-size:14px;width:100%" data-act="export">导出日志</button></div></div>' +
+      '<div class="x8-ver">git+7c27bd8</div>';
+  }
+
+  var tt = null;
+  function toast(msg) {
+    var t = document.getElementById('x8toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+
+  dev.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var a = el.getAttribute('data-act');
+    if (a === 'tab') { S.tab = parseInt(el.getAttribute('data-i'), 10); S.view = null; S.edit = null; render(); return; }
+    if (a === 'toggle') { var k = el.getAttribute('data-key'); S[k] = !S[k]; render(true); return; }
+    if (a === 'recover') { var v = el.getAttribute('data-v'); S[v] = !S[v]; render(true); return; }
+    if (a === 'drill') {
+      var t = el.getAttribute('data-target');
+      if (t === 'picker') { S.view = 'picker'; S.porder = S.order.slice(); S.q = ''; }
+      else S.view = t;
+      render(); return;
+    }
+    if (a === 'back') { S.view = null; render(true); return; }
+    if (a === 'close') { toast('示意：抽屉会关闭，回到聊天'); return; }
+    if (a === 'pick') {
+      var w = el.getAttribute('data-w');
+      var idx = S.porder.indexOf(w);
+      if (idx > -1) S.porder.splice(idx, 1); else S.porder.unshift(w);
+      var list = sheet.querySelector('#x8plist'); if (list) list.innerHTML = pickList();
+      return;
+    }
+    if (a === 'save') { S.order = S.porder; S.view = null; render(true); toast('已保存 · ' + S.order.length + ' 位密友'); return; }
+    if (a === 'cancel') { S.view = null; render(true); return; }
+    if (a === 'reload') { toast('已重新读取 ' + FRIENDS.length + ' 位联系人（示意）'); return; }
+    if (a === 'item') {
+      var kk = el.getAttribute('data-k');
+      if (kk === 'autoReject') S.autoReject = !S.autoReject;
+      else groupById(S.view).items.forEach(function (i) { if (i.k === kk) i.on = !i.on; });
+      render(true); return;
+    }
+    if (a === 'delsched') { var r = S.sched.splice(parseInt(el.getAttribute('data-i'), 10), 1)[0]; render(true); toast('已删除 ' + r.t); return; }
+    if (a === 'addsched') { S.adding = true; S.draftT = ''; render(true); return; }
+    if (a === 'draft-a') { S.draftA = el.getAttribute('data-v'); render(true); return; }
+    if (a === 'sched-cancel') { S.adding = false; render(true); return; }
+    if (a === 'sched-save') {
+      var m = /^(\d{1,2}):(\d{2})$/.exec(S.draftT.trim());
+      if (!m || +m[1] > 23 || +m[2] > 59) { toast('时间格式不对，请用 HH:mm'); return; }
+      S.sched.push({ t: S.draftT.trim(), a: S.draftA });
+      S.adding = false; render(true); toast('已新增 ' + S.draftT.trim() + '（示意）');
+      return;
+    }
+    if (a === 'edit') { S.edit = { key: el.getAttribute('data-key'), value: S.vals[el.getAttribute('data-key')] }; render(true); return; }
+    if (a === 'edit-cancel') { S.edit = null; render(true); return; }
+    if (a === 'edit-save') { S.vals[S.edit.key] = S.edit.value; S.edit = null; render(true); toast('已保存（示意）'); return; }
+    if (a === 'diag') { S.diag = !S.diag; render(true); return; }
+    if (a === 'resolve') { S.resolveOpen = !S.resolveOpen; render(true); return; }
+    if (a === 'copy') { toast('已复制 ' + el.getAttribute('data-text')); return; }
+    if (a === 'app-open') { toast('示意：跳到微信并弹出密友设置'); return; }
+    if (a === 'export') { toast('已导出 xhide-2026-11-08.log 到 /storage/emulated/0/Download/xhide/（示意）'); return; }
+    if (a === 'r-later') { S.ovl = null; renderOvl(); return; }
+    if (a === 'p-start') { playDemo(); return; }
+    if (a === 'p-later') { S.ovl = null; renderOvl(); toast('已选择稍后，下次启动微信会再次询问（示意）'); return; }
+    if (a === 'clear-resolve') { S.ovl = 'confirm'; renderOvl(); return; }
+    if (a === 'c-no') { S.ovl = null; renderOvl(); toast('已取消，解析记录保持不变（示意）'); return; }
+    if (a === 'c-yes') {
+      S.ovl = null; renderOvl();
+      toast('已清除解析记录，微信已退出；重新打开将触发重新解析（示意）');
+      return;
+    }
+    if (a === 'r-restart') {
+      S.ovl = null; renderOvl();
+      toast('微信已退出，请手动重新打开（示意）');
+      setTimeout(function () { toast('已按新解析重新加载，功能启用（示意）'); }, 1400);
+      return;
+    }
+    if (a === 'reprobe') {
+      S.probing = true; renderApp();
+      setTimeout(function () { S.probing = false; renderApp(); toast(S.act ? '微信进程已响应（示意）' : '无响应：微信未运行或未注入（示意）'); }, 900);
+      return;
+    }
+  });
+
+  sheet.addEventListener('input', function (e) {
+    if (e.target.id === 'x8q') { S.q = e.target.value; var l = sheet.querySelector('#x8plist'); if (l) l.innerHTML = pickList(); }
+    if (e.target.id === 'x8edit' && S.edit) S.edit.value = e.target.value;
+    if (e.target.id === 'x8sched') S.draftT = e.target.value;
+  });
+
+  root.querySelectorAll('[data-scene]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      S.scene = b.getAttribute('data-scene');
+      root.querySelectorAll('[data-scene]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      render(); renderApp();
+    });
+  });
+  root.querySelectorAll('[data-theme]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.getAttribute('data-theme') === 'dark') T.dark = !T.dark; else S.glass = !S.glass;
+      render(true);
+    });
+  });
+  root.querySelector('[data-sim="act"]').addEventListener('click', function () {
+    S.act = !S.act;
+    this.setAttribute('aria-pressed', String(!S.act));
+    renderApp();
+  });
+  root.querySelector('[data-sim="err"]').addEventListener('click', function () {
+    S.simErr = !S.simErr;
+    this.setAttribute('aria-pressed', String(S.simErr));
+    render(true);
+  });
+
+  var demoTimer = null;
+  function startDemo() {
+    clearInterval(demoTimer);
+    S.scene = 'wechat';
+    root.querySelector('[data-scene="wechat"]').setAttribute('aria-pressed', 'true');
+    root.querySelector('[data-scene="app"]').setAttribute('aria-pressed', 'false');
+    render();
+    S.demoIdx = 0;
+    S.ovl = 'prompt';
+    renderOvl();
+  }
+  function playDemo() {
+    clearInterval(demoTimer);
+    var len = resolveList().length;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      S.demoIdx = null; S.ovl = 'done'; renderOvl(); return;
+    }
+    S.ovl = 'play'; S.demoIdx = 0; renderOvl();
+    demoTimer = setInterval(function () {
+      S.demoIdx++;
+      if (S.demoIdx >= len) { clearInterval(demoTimer); S.demoIdx = null; S.ovl = 'done'; }
+      renderOvl();
+    }, 140);
+  }
+  function renderOvl() {
+    var ovl = document.getElementById('x8ovl');
+    if (!S.ovl) { ovl.style.display = 'none'; ovl.innerHTML = ''; dev.classList.remove('ovling'); return; }
+    if (S.ovl === 'confirm') {
+      ovl.innerHTML = '<div class="x8-rcard"><h3>清除解析记录？</h3><p>清除后微信会退出。重新打开会重新解析，解析完成并再次重启微信之前，隐藏功能不生效。</p>' +
+        '<div class="x8-rbtns"><button class="no" data-act="c-no">取消</button><button class="ok" data-act="c-yes">确定</button></div></div>';
+      ovl.style.display = 'flex';
+      dev.classList.remove('ovling');
+      return;
+    }
+    dev.classList.add('ovling');
+    var list = resolveList();
+    var html;
+    if (S.ovl === 'prompt') {
+      html = '<div class="x8-rcard"><h3>解析宿主接口</h3><p>解析记录已失效，重新解析后才能启用隐藏功能。</p>' +
+        '<div class="x8-rbtns"><button class="no" data-act="p-later">稍后</button><button class="ok" data-act="p-start">开始解析</button></div></div>';
+    } else if (S.ovl === 'play') {
+      var done = S.demoIdx || 0;
+      html = '<div class="x8-rcard"><h3>解析宿主接口</h3>' +
+        '<div class="x8-pbar"><div class="x8-pfill" style="width:' + Math.round(done / list.length * 100) + '%"></div></div>' +
+        '<div class="x8-prow"><span>正在解析</span><span>' + done + '/' + list.length + '</span></div></div>';
+    } else {
+      var bad = list.filter(function (r) { return r[2] === 'bad'; });
+      html = '<div class="x8-rcard"><h3>解析宿主接口</h3>' +
+        '<p style="font-size:14px;font-weight:600;color:var(--ink)">' + (bad.length ? '解析完成，但存在未解析项，请导出日志排查' : '解析完成，请重启微信生效') + '</p>';
+      bad.forEach(function (r) { html += '<p style="color:#B3261E;word-break:break-all">' + r[0] + ' · ' + r[1] + ' 未解析：no method matched</p>'; });
+      if (bad.length) html += '<button class="x8-cta" style="margin-top:0;height:40px;font-size:13px" data-act="export">导出日志</button>';
+      html += '<p>点击后微信会退出，请手动重新打开；下次启动按新解析加载功能。</p>' +
+        '<div class="x8-rbtns"><button class="no" data-act="r-later">稍后</button><button class="ok" data-act="r-restart">重启微信</button></div></div>';
+    }
+    ovl.innerHTML = html;
+    ovl.style.display = 'flex';
+  }
+  root.querySelector('[data-demo]').addEventListener('click', startDemo);
+
+  if (location.hash === '#app') {
+    S.scene = 'app';
+    root.querySelector('[data-scene="app"]').setAttribute('aria-pressed', 'true');
+    root.querySelector('[data-scene="wechat"]').setAttribute('aria-pressed', 'false');
+  }
+
+  renderApp();
+  render();
+
+  if (location.hash === '#demo' || location.hash === '#demo-err' || location.hash === '#demo-play') {
+    if (location.hash === '#demo-err') {
+      S.simErr = true;
+      root.querySelector('[data-sim="err"]').setAttribute('aria-pressed', 'true');
+    }
+    startDemo();
+    if (location.hash === '#demo-play' || location.hash === '#demo-err') playDemo();
+  }
+})();
+</script>
+</body>
+</html>

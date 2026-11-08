@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xhide · V7 已落地版式还原</title>
+<style>
+  body { margin: 0; padding: 24px; background: light-dark(#f6f5f9, #17161c); }
+</style>
+</head>
+<body>
+<style>
+#xhv7-root {
+  font-family: var(--font-sans, "Roboto", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif);
+  color: var(--seed-fg, #1d1b20);
+  --xh-primary: #4E5BCE;
+  --xh-on-primary: #ffffff;
+  --xh-surface: #FEF7FF;
+  --xh-on-surface: #1D1B20;
+  --xh-surface-variant: #E7E0EC;
+  --xh-on-surface-variant: #49454F;
+  --xh-outline: #79747E;
+  --xh-error: #B3261E;
+}
+#xhv7-root .xhv7-head { font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+#xhv7-root .xhv7-controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; font-size: 13px; margin-bottom: 4px; }
+#xhv7-root .xhv7-controls label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+#xhv7-root .xhv7-note { font-size: 12px; color: var(--seed-muted, #49454f); margin-bottom: 18px; line-height: 1.5; }
+#xhv7-root .xhv7-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 22px 18px;
+}
+#xhv7-root figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
+#xhv7-root figcaption { font-size: 12px; color: var(--seed-muted, #49454f); margin-top: 8px; text-align: center; }
+
+/* ---------- 手机与微信底层 ---------- */
+#xhv7-root .xh-phone {
+  position: relative; width: 100%; max-width: 360px; aspect-ratio: 9 / 20;
+  border-radius: 24px; overflow: hidden; background: var(--xh-surface);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.18);
+  --xh-drawer-alpha: 86; --xh-card-alpha: 26; --xh-card-border: 1px; --xh-blur: 24px;
+  font-family: "Roboto", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: var(--xh-on-surface);
+}
+#xhv7-root.xh-dark .xh-phone, #xhv7-root .xh-phone.xh-force-dark {
+  --xh-primary: #8B96F2; --xh-on-primary: #171c45;
+  --xh-surface: #141218; --xh-on-surface: #E6E0E9;
+  --xh-surface-variant: #49454F; --xh-on-surface-variant: #CAC4D0;
+  --xh-outline: #938F99; --xh-error: #F2B8B5;
+}
+#xhv7-root.xh-solid .xh-phone, #xhv7-root .xh-phone.xh-force-solid {
+  --xh-drawer-alpha: 100; --xh-card-alpha: 100; --xh-card-border: 0px; --xh-blur: 0px;
+}
+#xhv7-root .xh-chat { position: absolute; inset: 0; background: #ededed; }
+#xhv7-root .xh-chat-nav {
+  height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  background: #ededed; border-bottom: 1px solid #d9d9d9; color: #191919;
+}
+#xhv7-root .xh-chat-back { font-size: 22px; line-height: 1; }
+#xhv7-root .xh-chat-title { font-size: 17px; font-weight: 500; }
+#xhv7-root .xh-msgs { padding: 14px 12px; display: flex; flex-direction: column; gap: 14px; }
+#xhv7-root .xh-msg { display: flex; gap: 8px; align-items: flex-start; }
+#xhv7-root .xh-msg.xh-out { flex-direction: row-reverse; }
+#xhv7-root .xh-avatar {
+  width: 36px; height: 36px; border-radius: 4px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 15px;
+}
+#xhv7-root .xh-bubble {
+  max-width: 66%; padding: 9px 12px; border-radius: 6px; font-size: 15px; line-height: 1.4;
+  background: #ffffff; color: #191919;
+}
+#xhv7-root .xh-out .xh-bubble { background: #95ec69; }
+#xhv7-root .xh-dim { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
+
+/* ---------- 62% 抽屉 ---------- */
+#xhv7-root .xh-drawer {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 62%;
+  border-radius: 26px 26px 0 0; display: flex; flex-direction: column; overflow: hidden;
+  background: color-mix(in srgb, var(--xh-surface) calc(var(--xh-drawer-alpha) * 1%), transparent);
+  backdrop-filter: blur(var(--xh-blur));
+  border: var(--xh-card-border) solid color-mix(in srgb, var(--xh-on-surface) 14%, transparent);
+  border-bottom: none;
+}
+#xhv7-root .xh-grabber {
+  width: 38px; height: 4px; border-radius: 2px; margin: 9px auto 0; flex: none;
+  background: color-mix(in srgb, var(--xh-on-surface) 18%, transparent);
+}
+#xhv7-root .xh-titlebar { display: flex; align-items: center; padding: 10px 18px 12px; flex: none; }
+#xhv7-root .xh-title { flex: 1; font-size: 22px; font-weight: 400; }
+#xhv7-root .xh-close {
+  width: 28px; height: 28px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--xh-on-surface) 8%, transparent);
+  color: var(--xh-on-surface-variant); font-size: 14px;
+}
+#xhv7-root .xh-tabs {
+  display: flex; margin: 0 14px; padding: 4px; border-radius: 12px; flex: none;
+  background: color-mix(in srgb, var(--xh-on-surface) 6%, transparent);
+}
+#xhv7-root .xh-tab {
+  flex: 1; text-align: center; padding: 9px 0; border-radius: 9px;
+  font-size: 12px; color: var(--xh-on-surface-variant); white-space: nowrap;
+}
+#xhv7-root .xh-tab.xh-active { background: var(--xh-primary); color: var(--xh-on-primary); font-weight: 500; }
+#xhv7-root .xh-pane { flex: 1; overflow: hidden; margin-top: 12px; padding-bottom: 24px; }
+
+/* ---------- 卡片与行 ---------- */
+#xhv7-root .xh-card {
+  margin: 0 14px 10px; border-radius: 18px; overflow: hidden;
+  background: color-mix(in srgb, var(--xh-surface-variant) calc(var(--xh-card-alpha) * 1%), transparent);
+  border: var(--xh-card-border) solid color-mix(in srgb, var(--xh-on-surface) 12%, transparent);
+}
+#xhv7-root .xh-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+#xhv7-root .xh-rowtext { flex: 1; min-width: 0; }
+#xhv7-root .xh-label { font-size: 16px; line-height: 1.35; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+#xhv7-root .xh-desc { font-size: 12px; line-height: 1.4; color: var(--xh-on-surface-variant); margin-top: 2px; }
+#xhv7-root .xh-badge {
+  font-size: 11px; line-height: 1.4; padding: 2px 8px; border-radius: 20px;
+  background: color-mix(in srgb, var(--xh-on-surface) 8%, transparent);
+  color: var(--xh-on-surface-variant);
+}
+#xhv7-root .xh-badge.xh-badge-on { background: var(--xh-primary); color: var(--xh-on-primary); }
+#xhv7-root .xh-sw {
+  width: 52px; height: 32px; border-radius: 16px; flex: none; position: relative;
+  background: var(--xh-surface-variant);
+  box-shadow: inset 0 0 0 2px var(--xh-outline);
+}
+#xhv7-root .xh-thumb {
+  position: absolute; width: 16px; height: 16px; border-radius: 50%;
+  left: 6px; top: 6px; background: var(--xh-outline);
+}
+#xhv7-root .xh-sw.xh-sw-on { background: var(--xh-primary); box-shadow: none; }
+#xhv7-root .xh-sw.xh-sw-on .xh-thumb { width: 24px; height: 24px; left: auto; right: 4px; top: 4px; background: var(--xh-on-primary); }
+#xhv7-root .xh-vr { display: flex; align-items: center; padding: 14px 16px; }
+#xhv7-root .xh-vr .xh-label { flex: 1; }
+#xhv7-root .xh-vrval { font-size: 14px; color: var(--xh-on-surface-variant); }
+#xhv7-root .xh-cardlabel { padding: 10px 16px; }
+#xhv7-root .xh-cl-title { font-size: 14px; font-weight: 500; color: var(--xh-primary); }
+#xhv7-root .xh-cl-sub { font-size: 12px; line-height: 1.4; color: var(--xh-on-surface-variant); margin-top: 4px; }
+#xhv7-root .xh-cl-line { height: 1px; margin-top: 9px; background: color-mix(in srgb, var(--xh-on-surface) 8%, transparent); }
+#xhv7-root .xh-hint { padding: 12px 16px; font-size: 12px; line-height: 1.5; color: var(--xh-on-surface-variant); }
+
+/* ---------- 折叠组 ---------- */
+#xhv7-root .xh-group { padding: 0 16px; }
+#xhv7-root .xh-g-head { display: flex; align-items: center; padding: 13px 0; }
+#xhv7-root .xh-g-title { flex: 1; font-size: 16px; }
+#xhv7-root .xh-dots { display: flex; gap: 4px; }
+#xhv7-root .xh-dot { width: 5px; height: 5px; border-radius: 50%; background: color-mix(in srgb, var(--xh-on-surface) 8%, transparent); }
+#xhv7-root .xh-dot.xh-dot-on { background: var(--xh-primary); }
+#xhv7-root .xh-chev { margin-left: 10px; font-size: 14px; color: var(--xh-on-surface-variant); }
+#xhv7-root .xh-g-body { border-top: 1px solid color-mix(in srgb, var(--xh-on-surface) 8%, transparent); }
+#xhv7-root .xh-g-body .xh-row { padding: 12px 16px; }
+
+/* ---------- 诊断 ---------- */
+#xhv7-root .xh-diag { padding: 8px 16px; }
+#xhv7-root .xh-d-label { font-size: 12px; font-weight: 500; }
+#xhv7-root .xh-d-value { font-size: 12px; line-height: 1.4; margin-bottom: 8px; word-break: break-all; }
+
+/* ---------- 名单选择器 ---------- */
+#xhv7-root .xh-picker { position: absolute; inset: 0; padding: 20px; display: flex; flex-direction: column; }
+#xhv7-root .xh-picker-title { font-size: 22px; }
+#xhv7-root .xh-search {
+  margin: 8px 0; height: 52px; flex: none; border-radius: 4px; padding: 0 16px;
+  border: 1px solid var(--xh-outline); display: flex; align-items: center;
+  font-size: 16px; color: var(--xh-on-surface-variant);
+}
+#xhv7-root .xh-list { flex: 1; overflow: hidden; }
+#xhv7-root .xh-check-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+#xhv7-root .xh-box {
+  width: 18px; height: 18px; border-radius: 2px; flex: none;
+  border: 2px solid var(--xh-outline); display: flex; align-items: center; justify-content: center;
+  color: var(--xh-on-primary); font-size: 12px;
+}
+#xhv7-root .xh-box.xh-box-on { background: var(--xh-primary); border-color: var(--xh-primary); }
+#xhv7-root .xh-c-name { font-size: 16px; line-height: 1.35; }
+#xhv7-root .xh-c-wxid { font-size: 12px; color: var(--xh-on-surface-variant); }
+#xhv7-root .xh-actions { display: flex; gap: 8px; margin-top: 12px; flex: none; }
+#xhv7-root .xh-textbtn { flex: 1; text-align: center; padding: 10px 0; font-size: 14px; font-weight: 500; color: var(--xh-primary); }
+#xhv7-root .xh-fillbtn {
+  flex: 1; text-align: center; padding: 10px 0; border-radius: 20px;
+  background: var(--xh-primary); color: var(--xh-on-primary); font-size: 14px; font-weight: 500;
+}
+
+/* ---------- 模块 App 主页 ---------- */
+#xhv7-root .xh-app { position: absolute; inset: 0; padding: 20px 14px; overflow: hidden; background: var(--xh-surface); }
+#xhv7-root .xh-hero {
+  border-radius: 22px; padding: 26px 22px;
+  background: color-mix(in srgb, var(--xh-surface-variant) 40%, transparent);
+}
+#xhv7-root .xh-logo {
+  width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--xh-primary);
+  display: flex; align-items: center; justify-content: center;
+}
+#xhv7-root .xh-logo-dot { width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--xh-primary) 55%, transparent); }
+#xhv7-root .xh-appname { font-size: 36px; font-weight: 800; margin-top: 15px; }
+#xhv7-root .xh-tagline { font-size: 12px; color: var(--xh-on-surface-variant); margin-top: 6px; }
+#xhv7-root .xh-cta {
+  margin-top: 14px; height: 52px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+  background: var(--xh-primary); color: var(--xh-on-primary); font-size: 16px; font-weight: 700;
+}
+#xhv7-root .xh-sechead { font-size: 12px; color: var(--xh-on-surface-variant); margin: 18px 0 8px 4px; }
+#xhv7-root .xh-app .xh-card { margin: 0; }
+#xhv7-root .xh-info { padding: 13px 16px; }
+#xhv7-root .xh-info-title { font-size: 16px; font-weight: 600; }
+#xhv7-root .xh-info-body { font-size: 12px; line-height: 20px; color: var(--xh-on-surface-variant); margin-top: 5px; white-space: pre-line; word-break: break-all; }
+#xhv7-root .xh-version { margin-top: 18px; text-align: center; font-size: 11px; color: var(--xh-on-surface-variant); }
+</style>
+
+<div id="xhv7-root">
+  <div class="xhv7-head">xhide · 按已落地代码还原的 V7 版式（commit 7c27bd8，2026-11-08）— 记录稿，非新提案</div>
+  <div class="xhv7-controls">
+    <label><input type="checkbox" id="xhv7-dark"> 深色主题</label>
+    <label><input type="checkbox" id="xhv7-glass" checked> 半透明</label>
+  </div>
+  <div class="xhv7-note">抽屉后方是微信聊天界面（压暗 50%）。莫奈取色开启时整套色板由壁纸生成，本稿以固定靛蓝示意。开关与名单为示意状态。</div>
+  <div class="xhv7-grid" id="xhv7-grid"></div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('xhv7-root');
+  var grid = document.getElementById('xhv7-grid');
+  var TABS = ['状态', '时机', '隐藏面', '定时', '诊断'];
+
+  function el(html) {
+    var t = document.createElement('template');
+    t.innerHTML = html.trim();
+    return t.content.firstChild;
+  }
+  function sw(label, desc, on, badge, badgeOn, extra) {
+    return '<div class="xh-row"><div class="xh-rowtext"><div class="xh-label">' + label +
+      (badge ? ' <span class="xh-badge' + (badgeOn ? ' xh-badge-on' : '') + '"' + (extra || '') + '>' + badge + '</span>' : '') +
+      '</div>' + (desc ? '<div class="xh-desc">' + desc + '</div>' : '') +
+      '</div><span class="xh-sw' + (on ? ' xh-sw-on' : '') + '"><span class="xh-thumb"></span></span></div>';
+  }
+  function vr(label, value) {
+    return '<div class="xh-vr"><span class="xh-label">' + label + '</span><span class="xh-vrval">' + value + '</span></div>';
+  }
+  function card(inner) { return '<div class="xh-card">' + inner + '</div>'; }
+  function cardLabel(title, sub) {
+    return '<div class="xh-cardlabel"><div class="xh-cl-title">' + title + '</div><div class="xh-cl-sub">' + sub + '</div><div class="xh-cl-line"></div></div>';
+  }
+  function hint(text) { return '<div class="xh-hint">' + text + '</div>'; }
+  function group(title, dots, open, rows) {
+    var d = dots.map(function (on) { return '<span class="xh-dot' + (on ? ' xh-dot-on' : '') + '"></span>'; }).join('');
+    return '<div class="xh-card"><div class="xh-group"><div class="xh-g-head"><span class="xh-g-title">' + title +
+      '</span><span class="xh-dots">' + d + '</span><span class="xh-chev">' + (open ? '⌄' : '›') + '</span></div>' +
+      (open ? '<div class="xh-g-body">' + rows + '</div>' : '') + '</div></div>';
+  }
+  function chat() {
+    return '<div class="xh-chat"><div class="xh-chat-nav"><span class="xh-chat-back">‹</span><span class="xh-chat-title">周末羽毛球群</span></div>' +
+      '<div class="xh-msgs">' +
+      '<div class="xh-msg"><span class="xh-avatar" style="background:#5b8def">哲</span><span class="xh-bubble">晚上七点老地方见</span></div>' +
+      '<div class="xh-msg xh-out"><span class="xh-avatar" style="background:#e8a04c">我</span><span class="xh-bubble">收到，我带球</span></div>' +
+      '<div class="xh-msg"><span class="xh-avatar" style="background:#5b8def">哲</span><span class="xh-bubble">场地已订好，直接来就行</span></div>' +
+      '</div></div><div class="xh-dim"></div>';
+  }
+  function drawer(active, paneHtml, pickerHtml) {
+    if (pickerHtml) return '<div class="xh-drawer">' + pickerHtml + '</div>';
+    var tabs = TABS.map(function (t, i) {
+      return '<span class="xh-tab' + (i === active ? ' xh-active' : '') + '">' + t + '</span>';
+    }).join('');
+    return '<div class="xh-drawer"><div class="xh-grabber"></div>' +
+      '<div class="xh-titlebar"><span class="xh-title">密友设置</span><span class="xh-close">✕</span></div>' +
+      '<div class="xh-tabs">' + tabs + '</div>' +
+      '<div class="xh-pane">' + paneHtml + '</div></div>';
+  }
+  function frame(caption, phoneClass, inner) {
+    var fig = el('<figure><div class="xh-phone ' + phoneClass + '">' + inner + '</div><figcaption>' + caption + '</figcaption></figure>');
+    grid.appendChild(fig);
+  }
+
+  /* 状态 Tab 内容 */
+  var stateTop =
+    sw('启用密友', '总开关。关掉后两个运行期状态都会复位，不会再隐藏任何人。', true) +
+    sw('设置页开关', '如果打开这个开关，则在微信设置页显示这个xhide；关闭则不显示。', true) +
+    vr('配置隐藏列表', '已选 2 人') +
+    vr('设置指令', '#set');
+  var appearance =
+    cardLabel('外观 · 仅本弹窗可设，App 端不显示', '半透明＝模糊背景 + 高光；莫奈取色＝壁纸取色生成整套配色') +
+    sw('半透明', '卡片与弹窗半透明 + 模糊背景 + 高光描边；关闭后为实心平面。', true, 'ON', true, ' data-glass-badge') +
+    sw('莫奈取色', '从系统壁纸提取色相生成整套配色；关闭后使用固定靛蓝。', true, '跟随壁纸', true);
+  var statePane = card(stateTop + appearance);
+
+  /* 时机 Tab */
+  var timingPane =
+    card(
+      sw('离开微信时隐藏', '切到别的应用或按 Home 后进入隐藏态，回前台不自动恢复。', true) +
+      vr('离开判定延时（毫秒）', '350') +
+      sw('息屏时隐藏', '息屏后进入隐藏态，解锁不恢复。', false)
+    ) +
+    card(
+      sw('长按恢复显示', null, true) +
+      vr('长按判定时长（毫秒）', '500') +
+      sw('三击恢复显示', null, false) +
+      vr('三击判定间隔（毫秒）', '500') +
+      vr('显示指令', '#show') +
+      vr('恢复隐藏指令', '#hide') +
+      vr('显示后的提示文案', '未设置') +
+      vr('恢复隐藏后的提示文案', '未设置') +
+      hint('在任意聊天的输入框里打这条指令，就能在微信内打开本页，不必回模块 App。')
+    );
+
+  /* 隐藏面 Tab */
+  var dotsConv = [1,0,0,1,1,0,0], dotsContact = [1,0,0,0,1], dotsEmpty5 = [0,0,0,0,0];
+  var surfacesCollapsed =
+    group('会话与消息', dotsConv, false) +
+    group('通讯录与搜索', dotsContact, false) +
+    group('朋友圈与视频号', dotsEmpty5, false) +
+    group('其他入口', dotsEmpty5, false) +
+    group('通话', [0,0], false) +
+    group('访问控制', [1,0,0,0,0], false);
+  var contactRows =
+    sw('通讯录', null, true) +
+    sw('通讯录标签', '标签成员改在存储层筛，代价是按标签群发时隐藏联系人也收不到。', false) +
+    sw('新的朋友', null, false) +
+    sw('群成员列表', null, false) +
+    sw('全局搜索', null, true);
+  var surfacesOpen =
+    group('会话与消息', dotsConv, false) +
+    group('通讯录与搜索', dotsContact, true, contactRows) +
+    group('朋友圈与视频号', dotsEmpty5, false);
+
+  /* 定时 Tab */
+  var schedulePane = card(
+    sw('每天 23:30', null, true) + vr('删除', '到点隐藏') +
+    sw('每天 07:30', null, true) + vr('删除', '到点显示') +
+    vr('到点显示', '未设置') + vr('到点隐藏', '未设置') +
+    hint('格式 HH:mm，例如 23:30；动作二选一。')
+  );
+
+  /* 诊断 Tab */
+  var diagRows = [
+    ['注入框架', 'LSPosed 2.1.1 (api 102)'],
+    ['进程', 'com.tencent.mm (main)'],
+    ['微信版本', '8.0.76 (3140)'],
+    ['模块路径', '/data/app/dev.sherry.xhide/base.apk'],
+    ['原生库', '-'],
+    ['模块资源', '已注入'],
+    ['sqlite 查询入口', '已解析'],
+    ['设置入口', 'inputBar, settingsPage'],
+    ['偏好存储', '可读写（/data/data/com.tencent.mm/files/mmkv）']
+  ];
+  var diagPane = card('<div class="xh-diag">' + diagRows.map(function (r) {
+    return '<div class="xh-d-label">' + r[0] + '</div><div class="xh-d-value">' + r[1] + '</div>';
+  }).join('') + '</div>');
+
+  /* 名单选择器（替换整个抽屉内容） */
+  var friends = [
+    ['阿哲', 'wxid_azhe_0512', true],
+    ['小满', 'wxid_xiaoman_77', true],
+    ['陈澄', 'chencheng_dev', false],
+    ['王芳', 'wangfang_1990', false],
+    ['刘洋', 'liuyang_sport', false],
+    ['赵磊', 'zhaolei_music', false]
+  ];
+  var picker = '<div class="xh-picker"><div class="xh-picker-title">配置隐藏列表</div>' +
+    '<div class="xh-search">搜索昵称、备注或 wxid</div><div class="xh-list">' +
+    friends.map(function (f) {
+      return '<div class="xh-check-row"><span class="xh-box' + (f[2] ? ' xh-box-on' : '') + '">' + (f[2] ? '✓' : '') +
+        '</span><span><span class="xh-c-name">' + f[0] + '</span><br><span class="xh-c-wxid">' + f[1] + '</span></span></div>';
+    }).join('') +
+    '</div><div class="xh-actions"><span class="xh-textbtn">重新读取</span><span class="xh-textbtn">取消</span><span class="xh-fillbtn">保存</span></div></div>';
+
+  /* 模块 App 主页 */
+  var appScreen = '<div class="xh-app"><div class="xh-hero"><div class="xh-logo"><span class="xh-logo-dot"></span></div>' +
+    '<div class="xh-appname">xhide</div><div class="xh-tagline">按界面隐藏指定联系人</div></div>' +
+    '<div class="xh-cta">打开微信里的密友设置</div>' +
+    '<div class="xh-sechead">打开方式</div>' +
+    card('<div class="xh-info"><div class="xh-info-title">两种方式</div><div class="xh-info-body">① 点击上方按钮，自动跳转微信并弹出设置页\n② 在任意聊天的输入框输入 #set 直接唤起</div></div>') +
+    '<div class="xh-sechead">日志</div>' +
+    card('<div class="xh-info"><div class="xh-info-title">日志目录</div><div class="xh-info-body">Android/data/com.tencent.mm/xhide/logs\n出现 xhide-&lt;日期&gt;.log 即说明注入过。</div></div>') +
+    '<div class="xh-version">git+7c27bd8</div></div>';
+
+  /* 11 个画面 */
+  frame('状态 · 首屏（微信内 62% 抽屉）', '', chat() + drawer(0, statePane));
+  frame('状态 · 下滑至外观组', '', chat() + drawer(0, card(appearance)));
+  frame('时机', '', chat() + drawer(1, timingPane));
+  frame('隐藏面 · 收起（点阵＝该组已开面数）', '', chat() + drawer(2, surfacesCollapsed));
+  frame('隐藏面 · 展开一组', '', chat() + drawer(2, surfacesOpen));
+  frame('定时', '', chat() + drawer(3, schedulePane));
+  frame('诊断', '', chat() + drawer(4, diagPane));
+  frame('配置隐藏列表（已选置顶 · 从新到旧）', '', chat() + drawer(0, '', picker));
+  frame('模块 App 主页（独立进程，无名单/外观）', '', appScreen);
+  frame('深色主题 · 状态', 'xh-force-dark', chat() + drawer(0, statePane));
+  frame('半透明关 · 实心平面', 'xh-force-solid', chat() + drawer(0, statePane));
+
+  /* 全局两个外观控件：联动所有画面的主题与玻璃质感 */
+  var darkCtl = document.getElementById('xhv7-dark');
+  var glassCtl = document.getElementById('xhv7-glass');
+  function apply() {
+    root.classList.toggle('xh-dark', darkCtl.checked);
+    root.classList.toggle('xh-solid', !glassCtl.checked);
+    var badges = root.querySelectorAll('[data-glass-badge]');
+    for (var i = 0; i < badges.length; i++) {
+      badges[i].textContent = glassCtl.checked ? 'ON' : 'OFF';
+      badges[i].classList.toggle('xh-badge-on', glassCtl.checked);
+      var rowSw = badges[i].closest('.xh-row').querySelector('.xh-sw');
+      if (rowSw) rowSw.classList.toggle('xh-sw-on', glassCtl.checked);
+    }
+  }
+  darkCtl.addEventListener('change', apply);
+  glassCtl.addEventListener('change', apply);
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -8,9 +8,9 @@ enum class SurfaceGroup(val titleRes: Int) {
     CONVERSATIONS(R.string.settings_group_conversations),
     CONTACTS(R.string.settings_group_contacts),
     MOMENTS(R.string.settings_group_moments),
-    OTHERS(R.string.settings_group_others),
     CALL(R.string.settings_group_call),
     ACCESS(R.string.settings_group_access),
+    OTHERS(R.string.settings_group_others),
 }
 
 /**

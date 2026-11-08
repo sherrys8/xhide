@@ -1,6 +1,7 @@
 package dev.sherry.xhide.core
 
 import dev.sherry.xhide.boot.BootReport
+import dev.sherry.xhide.boot.ResolveSession
 import dev.sherry.xhide.host.Database
 
 object Boot {
@@ -11,6 +12,15 @@ object Boot {
         val applicable = Registry.ALL.filter { it.appliesToCurrentProcess() }
         if (applicable.isEmpty()) {
             Logger.d(TAG, "nothing to install in process ${ProcessType.currentName}")
+            return
+        }
+
+        if (DexResolve.isStale()) {
+            // A from-scratch DexKit scan takes seconds; blocking Application.onCreate on it risks
+            // an ANR, and installing hooks against half-resolved delegates is worse. This launch
+            // stays inert; the main process prompts (开始解析 / 稍后) once the UI is ready.
+            Logger.i(TAG, "resolution record stale; launch stays inert until re-resolution")
+            if (ProcessType.currentKind == ProcessKind.MAIN) ResolveSession.prompt(applicable)
             return
         }
 
@@ -53,4 +63,20 @@ object Boot {
     fun expectedDiagnostics(): List<String> = DexResolve.diagnostics(Registry.ALL)
         .filter { (_, status) -> status == DexStatus.EXPECTED_FAILURE }
         .map { (issue, _) -> issue }
+
+    data class ResolutionEntry(val owner: String, val key: String, val status: DexStatus, val detail: String)
+
+    /** Per-delegate resolution inventory for the diagnostics screen; only this process's owners. */
+    fun resolutionReport(): List<ResolutionEntry> = Registry.ALL
+        .filter { it.appliesToCurrentProcess() }
+        .flatMap { owner ->
+            owner.dexDelegates.map { delegate ->
+                ResolutionEntry(
+                    owner.ownerName,
+                    delegate.key,
+                    delegate.diagnostic.status,
+                    delegate.diagnostic.descriptor ?: delegate.diagnostic.message ?: "",
+                )
+            }
+        }
 }

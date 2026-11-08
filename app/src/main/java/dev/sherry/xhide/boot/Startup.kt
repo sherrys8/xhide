@@ -6,9 +6,11 @@ import dev.ujhhgtg.reflekt.reflekt
 import dev.ujhhgtg.reflekt.utils.ReflectionClassLoader
 import dev.ujhhgtg.reflekt.utils.toClass
 import dev.sherry.xhide.R
+import dev.sherry.xhide.core.ActivationProbe
 import dev.sherry.xhide.core.Boot
 import dev.sherry.xhide.core.HostInfo
 import dev.sherry.xhide.core.Logger
+import dev.sherry.xhide.core.LogExport
 import dev.sherry.xhide.core.ProcessType
 import dev.sherry.xhide.core.hookAfter
 import org.lsposed.hiddenapibypass.HiddenApiBypass
@@ -71,7 +73,6 @@ object Startup {
             BootReport.processName = ProcessType.currentName
             BootReport.processKind = ProcessType.currentKind.name
             BootReport.wechatVersion = "${HostInfo.versionName}(${HostInfo.versionCode})"
-            BootReport.modulePath = modulePath
             Logger.i(
                 TAG,
                 "attached framework=${BootReport.framework} process=${BootReport.processName} " +
@@ -88,6 +89,11 @@ object Startup {
             runCatching { SettingsEntryPoint.install() }
                 .onFailure { Logger.e(TAG, "settings entry unavailable", it) }
             Boot.run()
+
+            runCatching { ActivationProbe.installResponder(application) }
+                .onFailure { Logger.w(TAG, "activation responder unavailable", it) }
+            runCatching { LogExport.installResponder(application) }
+                .onFailure { Logger.w(TAG, "log export responder unavailable", it) }
 
             initialized = true
         }

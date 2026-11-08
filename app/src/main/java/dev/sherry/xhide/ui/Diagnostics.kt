@@ -28,13 +28,12 @@ fun showDiagnostics(activity: Activity) {
  * broken feature.
  */
 @Composable
-fun DiagnosticsBlock(sheetStyle: Boolean = false) {
+fun diagnosticsRows(): List<Pair<String, String>> {
     val context = LocalContext.current
-    val rows = buildList<Pair<String, String>> {
+    return buildList<Pair<String, String>> {
         add(stringResource(R.string.diag_framework) to BootReport.framework)
         add(stringResource(R.string.diag_process) to "${BootReport.processName} (${BootReport.processKind})")
         add(stringResource(R.string.diag_wechat) to BootReport.wechatVersion)
-        add(stringResource(R.string.diag_module_path) to BootReport.modulePath)
         add(stringResource(R.string.diag_native) to BootReport.nativeLibraries.ifEmpty { "-" })
         add(
             stringResource(R.string.diag_resources) to stringResource(
@@ -50,6 +49,11 @@ fun DiagnosticsBlock(sheetStyle: Boolean = false) {
         add(stringResource(R.string.diag_prefs) to prefsProbe(context))
         BootReport.failure?.let { add(stringResource(R.string.diag_startup_failure) to it) }
     }
+}
+
+@Composable
+fun DiagnosticsBlock(sheetStyle: Boolean = false) {
+    val rows = diagnosticsRows()
     val issues = Boot.diagnostics()
     val expected = Boot.expectedDiagnostics()
 

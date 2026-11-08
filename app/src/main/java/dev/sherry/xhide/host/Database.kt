@@ -271,6 +271,23 @@ object Database : Service() {
         )
     }
 
+    /**
+     * Last-chat timestamps for the picker's newest-first ordering. The time column's name drifts
+     * across WeChat builds, so it is discovered via PRAGMA; a miss only costs the ordering, never
+     * the friend list.
+     */
+    fun chatTimes(): Map<String, Long> = runCatching {
+        val columns = query("PRAGMA table_info(rconversation)").map { it.text("name") }
+        val column = listOf("lastMsgTime", "conTime", "updateTime", "createTime").firstOrNull { it in columns }
+            ?: return@runCatching emptyMap<String, Long>()
+        query("SELECT username, $column AS t FROM rconversation").associate {
+            it.text("username") to (it["t"] as? Long ?: 0L)
+        }
+    }.getOrElse {
+        Logger.w(TAG, "chat time query failed; picker falls back to database order", it)
+        emptyMap()
+    }
+
     data class Contact(
         val wxId: String,
         val nickname: String,

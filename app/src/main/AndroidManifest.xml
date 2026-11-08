@@ -26,5 +26,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".core.ActivationReportReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="dev.sherry.xhide.PONG" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".core.LogExportResultReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="dev.sherry.xhide.EXPORT_LOGS_RESULT" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
