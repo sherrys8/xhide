@@ -12,7 +12,11 @@
     <string name="main_export_no_response">无响应：先打开微信，再导出</string>
     <string name="icon_section_title">桌面图标</string>
     <string name="icon_hide_label">隐藏桌面图标</string>
-    <string name="icon_hide_desc">隐藏后从桌面启动器消失；可从应用信息或 LSPosed 管理器重新打开本页恢复。</string>
+    <string name="icon_hide_desc">隐藏后桌面图标可能稍后才消失；恢复入口在微信内 #set 设置页的「重新显示桌面图标」。</string>
+    <string name="drawer_icon_label">桌面图标入口</string>
+    <string name="drawer_icon_desc">图标被隐藏、别处进不来时，点这里让模块重新显示桌面图标。</string>
+    <string name="drawer_icon_action">重新显示</string>
+    <string name="drawer_icon_sent">已发送恢复请求，桌面图标稍后会出现</string>
     <string name="main_wechat_not_installed">未检测到微信</string>
     <string name="main_hero_tagline">按界面隐藏指定联系人</string>
     <string name="main_how_to_title">打开方式</string>

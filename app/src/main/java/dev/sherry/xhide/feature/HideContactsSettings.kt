@@ -1,6 +1,7 @@
 package dev.sherry.xhide.feature
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Process
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,10 +32,12 @@ import dev.sherry.xhide.boot.SettingsEntryPoint
 import dev.sherry.xhide.core.Boot
 import dev.sherry.xhide.core.DexResolve
 import dev.sherry.xhide.core.DexStatus
+import dev.sherry.xhide.core.IconRestoreReceiver
 import dev.sherry.xhide.core.LogExport
 import dev.sherry.xhide.core.Prefs
 import dev.sherry.xhide.core.background
 import dev.sherry.xhide.core.mainPost
+import dev.sherry.xhide.core.showToast
 import dev.sherry.xhide.core.showToast
 import dev.sherry.xhide.ui.Appearance
 import dev.sherry.xhide.ui.ContactPickerScreen
@@ -158,6 +161,8 @@ private fun StatePane(onPickList: () -> Unit) {
                     Prefs.putBool("hide_settings_page_entry", it)
                 },
             )
+            RowDivider()
+            IconRestoreRow()
         }
 
         SheetSection(stringResource(R.string.tab_timing))
@@ -597,6 +602,44 @@ private fun showClearResolveConfirm(context: android.content.Context) {
                 ) { Text("确定") }
             }
         }
+    }
+}
+
+/**
+ * The only recovery path when the desktop icon is hidden and the app has no visible entry: this
+ * sheet runs in WeChat, which cannot flip the module's component itself, so it fires an explicit
+ * broadcast the module app answers with 重新显示.
+ */
+@Composable
+private fun IconRestoreRow() {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.drawer_icon_label), fontSize = 15.sp)
+            Text(
+                stringResource(R.string.drawer_icon_desc),
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 3.dp),
+            )
+        }
+        Text(
+            stringResource(R.string.drawer_icon_action),
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .clickable {
+                    context.sendBroadcast(
+                        Intent(IconRestoreReceiver.ACTION).setPackage(BuildConfig.APPLICATION_ID),
+                    )
+                    showToast(context, context.getString(R.string.drawer_icon_sent))
+                }
+                .padding(start = 12.dp),
+        )
     }
 }
 
