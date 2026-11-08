@@ -30,23 +30,31 @@ object ActivationProbe {
     var checking by mutableStateOf(false)
         private set
 
-    private var pendingNonce: String? = null
+    // The first probe of a cold start often gets its PONG back AFTER the 2s timeout (receiver
+    // dispatch is still warming up), and a single-slot nonce then throws that answer away: the chip
+    // showed 未激活 until a second tap happened to land in time. Keep the last nonce valid too.
+    private var pendingNonces = listOf<String>()
+    private var pongThisRound = false
 
     fun request(context: Context) {
         val nonce = java.util.UUID.randomUUID().toString()
-        pendingNonce = nonce
-        lastPong = null
+        pendingNonces = (listOf(nonce) + pendingNonces).take(2)
+        pongThisRound = false
         checking = true
+        android.util.Log.i("xhide/App", "PING sent nonce=${nonce.take(8)}")
         context.sendBroadcast(Intent(ACTION_PING).setPackage(HostPackage).putExtra(EXTRA_NONCE, nonce))
     }
 
     /** The chip's own timeout: a silent WeChat (not running / not injected) must not hang 检测中. */
     fun markTimeout() {
         checking = false
+        if (!pongThisRound) lastPong = null
     }
 
     internal fun acceptPong(nonce: String, process: String) {
-        if (nonce != pendingNonce) return
+        if (nonce !in pendingNonces) return
+        android.util.Log.i("xhide/App", "PONG accepted from process=$process")
+        pongThisRound = true
         checking = false
         lastPong = Pong(process, System.currentTimeMillis())
     }
@@ -57,6 +65,7 @@ object ActivationProbe {
             override fun onReceive(c: Context, intent: Intent) {
                 if (intent.action != ACTION_PING) return
                 val nonce = intent.getStringExtra(EXTRA_NONCE) ?: return
+                android.util.Log.i("xhide/App", "responder answering from ${ProcessType.currentName}")
                 c.sendBroadcast(
                     Intent(ACTION_PONG)
                         .setPackage(BuildConfig.APPLICATION_ID)

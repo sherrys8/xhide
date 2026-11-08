@@ -299,23 +299,23 @@ private fun ActivationChip(modifier: Modifier = Modifier) {
 @Composable
 private fun IconHideRow() {
     val context = LocalContext.current
+    val pm = context.packageManager
     val alias = ComponentName(context.packageName, IconRestoreReceiver.ALIAS)
-    var hidden by remember {
-        mutableStateOf(
-            context.packageManager.getComponentEnabledSetting(alias) ==
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-        )
-    }
+    val main = ComponentName(context.packageName, IconRestoreReceiver.MAIN_ACTIVITY)
+    var hidden by remember { mutableStateOf(pm.getComponentEnabledSetting(alias) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) }
     fun apply(next: Boolean) {
-        hidden = next
         val state = if (next) PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         else PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        context.packageManager.setComponentEnabledSetting(alias, state, PackageManager.DONT_KILL_APP)
-        context.packageManager.setComponentEnabledSetting(
-            ComponentName(context.packageName, "dev.sherry.xhide.ui.MainActivity"),
-            state,
-            PackageManager.DONT_KILL_APP,
-        )
+        runCatching {
+            pm.setComponentEnabledSetting(main, state, PackageManager.DONT_KILL_APP)
+            pm.setComponentEnabledSetting(alias, state, PackageManager.DONT_KILL_APP)
+        }.onFailure { android.util.Log.w("xhide/App", "icon toggle threw", it) }
+        val aliasState = pm.getComponentEnabledSetting(alias)
+        val mainState = pm.getComponentEnabledSetting(main)
+        android.util.Log.i("xhide/App", "icon toggle next=$next readback alias=$aliasState main=$mainState")
+        // The switch mirrors the readback, not the wish: a launcher that killed us mid-flip would
+        // otherwise show 已隐藏 while the icon is still there.
+        hidden = aliasState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
     }
     Row(
         modifier = Modifier

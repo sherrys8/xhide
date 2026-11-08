@@ -16,6 +16,7 @@ class IconRestoreReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
+        android.util.Log.i("xhide/App", "SHOW_ICON received, re-enabling launcher components")
         context.packageManager.setComponentEnabledSetting(
             ComponentName(context.packageName, ALIAS),
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,

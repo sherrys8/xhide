@@ -633,8 +633,18 @@ private fun IconRestoreRow() {
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .clickable {
+                    // The hidden app sits in the stopped state (no launcher entry to wake it), and
+                    // stopped packages silently drop broadcasts without this flag — adb proved the
+                    // receiver never ran without it.
                     context.sendBroadcast(
-                        Intent(IconRestoreReceiver.ACTION).setPackage(BuildConfig.APPLICATION_ID),
+                        Intent(IconRestoreReceiver.ACTION)
+                            .setComponent(
+                                android.content.ComponentName(
+                                    BuildConfig.APPLICATION_ID,
+                                    IconRestoreReceiver::class.java.name,
+                                ),
+                            )
+                            .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES),
                     )
                     showToast(context, context.getString(R.string.drawer_icon_sent))
                 }
