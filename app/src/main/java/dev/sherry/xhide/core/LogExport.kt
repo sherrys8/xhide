@@ -11,6 +11,7 @@ import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import dev.sherry.xhide.BuildConfig
 import java.io.File
+import kotlin.io.path.pathString
 
 /**
  * The module app cannot read WeChat's log directory, so export is delegated to the injected process

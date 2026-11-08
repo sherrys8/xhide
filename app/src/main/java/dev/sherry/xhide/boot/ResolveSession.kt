@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.WordBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tencent.mm.ui.LauncherUI
@@ -50,7 +49,7 @@ object ResolveSession {
 
     private const val TAG = "ResolveSession"
 
-    private class Row(val owner: String, val key: String) {
+    internal class Row(val owner: String, val key: String) {
         var status by mutableStateOf(DexStatus.PENDING)
         var message by mutableStateOf<String?>(null)
     }
@@ -179,7 +178,6 @@ private fun ResolveDialogContent() {
                         stringResource(R.string.resolve_bad_format, row.owner, row.key, row.message.orEmpty()),
                         fontSize = 11.sp,
                         lineHeight = 16.sp,
-                        wordBreak = WordBreak.BreakAll,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
