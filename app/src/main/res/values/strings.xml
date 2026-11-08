@@ -10,6 +10,9 @@
     <string name="main_export_desc">一键复制微信侧的 xhide 日志到 Download/xhide/，导出后提示会写明完整路径。</string>
     <string name="main_export_btn">导出日志</string>
     <string name="main_export_no_response">无响应：先打开微信，再导出</string>
+    <string name="icon_section_title">桌面图标</string>
+    <string name="icon_hide_label">隐藏桌面图标</string>
+    <string name="icon_hide_desc">隐藏后从桌面启动器消失；可从应用信息或 LSPosed 管理器重新打开本页恢复。</string>
     <string name="main_wechat_not_installed">未检测到微信</string>
     <string name="main_hero_tagline">按界面隐藏指定联系人</string>
     <string name="main_how_to_title">打开方式</string>
@@ -63,11 +66,34 @@
     <string name="surface_profile_moments_entry">隐藏资料页朋友圈入口</string>
 
     <!-- 破坏性代价必须写在开关旁边 -->
+    <string name="surface_conversations_desc">首页会话列表不显示隐藏联系人的会话，恢复显示后会回来。</string>
     <string name="surface_unread_desc">这一面靠把会话标成已读实现，被清掉的未读事后无法还原。想保留那条已收到的消息痕迹就别开。</string>
     <string name="surface_mute_desc">加入名单时立刻开免打扰；从名单里取消不会还原原来的免打扰状态。</string>
+    <string name="surface_notifications_desc">通知栏、横幅与锁屏提醒不再为隐藏联系人的新消息弹出。</string>
+    <string name="surface_home_dot_desc">隐藏联系人发来新消息时，会话列表标题栏出现红点，看过即消。</string>
+    <string name="surface_team_summary_desc">发给隐藏联系人的微信团队提醒，折叠成一条系统提示。</string>
     <string name="surface_pat_desc">来自隐藏联系人的拍一拍会被直接丢弃：那一行根本不落库，也不摘要、不置顶。</string>
+    <string name="surface_contacts_desc">通讯录列表、字母索引与联系人总数都不含隐藏联系人。</string>
     <string name="surface_contact_label_desc">标签成员改在存储层筛，代价是按标签群发时隐藏联系人也收不到。</string>
+    <string name="surface_new_friends_desc">「新的朋友」申请列表里不显示隐藏联系人。</string>
+    <string name="surface_group_members_desc">群聊成员列表页不显示隐藏联系人。</string>
+    <string name="surface_search_desc">首页搜索联系人结果不再出现隐藏联系人。</string>
+    <string name="surface_moments_desc">朋友圈 feed 与消息列表不显示隐藏联系人的动态。</string>
+    <string name="surface_moments_inline_desc">动态详情页的点赞与评论里过滤隐藏联系人。</string>
+    <string name="surface_group_icon_desc">动态上的分组可见图标隐藏。</string>
+    <string name="surface_discover_desc">发现页朋友圈入口的「新动态」计数不再统计隐藏联系人。</string>
+    <string name="surface_finder_like_desc">视频号点赞列表里不显示隐藏联系人。</string>
+    <string name="surface_favorites_desc">收藏列表不显示来自隐藏联系人的收藏。</string>
+    <string name="surface_exdevice_desc">微信运动排行榜不显示隐藏联系人。</string>
+    <string name="surface_recent_forward_desc">转发页面的最近转发列表不含隐藏联系人。</string>
+    <string name="surface_storage_manage_desc">聊天存储空间管理列表不显示隐藏联系人的会话。</string>
+    <string name="surface_status_desc">好友状态列表不显示隐藏联系人的状态。</string>
     <string name="surface_voip_desc">只开这一面是本机不响不显示，对方仍会响到 60 秒超时；要自动拒接，请同时打开「自动拒绝音视频通话」。</string>
+    <string name="surface_block_chat_desc">点隐藏联系人的会话会被直接拦回，进不了聊天。</string>
+    <string name="surface_block_profile_desc">隐藏联系人的资料页打不开。</string>
+    <string name="surface_profile_stranger_desc">资料页伪装成非好友样式，保留原生点击目标。</string>
+    <string name="surface_block_friend_request_desc">在验证页向隐藏联系人提交加好友会被拦截，页面显示已发送。</string>
+    <string name="surface_profile_moments_entry_desc">资料页里的朋友圈入口行隐藏。</string>
 
     <!-- 输入栏指令的提示 -->
     <string name="contacts_hide_already_shown">已经在显示了</string>

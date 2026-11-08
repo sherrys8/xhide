@@ -7,7 +7,7 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_launcher"
         android:description="@string/app_description"
         android:label="@string/app_name"
         android:supportsRtl="true"
@@ -19,13 +19,26 @@
             android:label="@string/app_name"
             android:theme="@style/Theme.Xhide">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
                 <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
 
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 桌面入口单独走 alias：隐藏图标只禁用这个组件，MainActivity 仍可经应用信息打开恢复。 -->
+        <activity-alias
+            android:name=".LauncherAlias"
+            android:targetActivity=".ui.MainActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
 
         <receiver
             android:name=".core.ActivationReportReceiver"

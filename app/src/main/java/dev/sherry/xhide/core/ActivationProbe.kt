@@ -27,17 +27,27 @@ object ActivationProbe {
     var lastPong by mutableStateOf<Pong?>(null)
         private set
 
+    var checking by mutableStateOf(false)
+        private set
+
     private var pendingNonce: String? = null
 
-    fun query(context: Context) {
+    fun request(context: Context) {
         val nonce = java.util.UUID.randomUUID().toString()
         pendingNonce = nonce
         lastPong = null
+        checking = true
         context.sendBroadcast(Intent(ACTION_PING).setPackage(HostPackage).putExtra(EXTRA_NONCE, nonce))
+    }
+
+    /** The chip's own timeout: a silent WeChat (not running / not injected) must not hang 检测中. */
+    fun markTimeout() {
+        checking = false
     }
 
     internal fun acceptPong(nonce: String, process: String) {
         if (nonce != pendingNonce) return
+        checking = false
         lastPong = Pong(process, System.currentTimeMillis())
     }
 

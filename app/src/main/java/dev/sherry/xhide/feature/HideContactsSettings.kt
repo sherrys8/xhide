@@ -279,7 +279,7 @@ private fun GroupPane(group: SurfaceGroup) {
                 if (index > 0) RowDivider()
                 SheetSwitchRow(
                     label = stringResource(surface.labelRes),
-                    description = surface.descriptionRes?.let { stringResource(it) },
+                    description = stringResource(surface.descriptionRes),
                     initialChecked = surfaceOn(surface),
                     onChange = {
                         setSurfaceOn(surface, it)

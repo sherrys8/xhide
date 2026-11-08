@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -103,42 +102,45 @@ fun TextEditRow(
 ) {
     var open by remember { mutableStateOf(false) }
     var shown by remember(current) { mutableStateOf(current) }
-    ValueRow(label = label, value = shown, onClick = { open = true })
 
     if (open) {
+        // The editor replaces the row in place, inside the same card: a floating elevated block in
+        // the middle of a settings list read as a dialog that fell over (用户 2026-11-08).
         var draft by remember(open) { mutableStateOf(shown) }
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            tonalElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(label, style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it.filter { ch -> !numeric || ch.isDigit() } },
-                    singleLine = true,
-                    placeholder = { Text(placeholder) },
-                    keyboardOptions = if (numeric) {
-                        KeyboardOptions(keyboardType = KeyboardType.Number)
-                    } else {
-                        KeyboardOptions.Default
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
-                ) {
-                    TextButton(onClick = { open = false }) { Text("取消") }
-                    Button(onClick = {
-                        onSave(draft)
-                        shown = draft
-                        open = false
-                    }) { Text("确定") }
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it.filter { ch -> !numeric || ch.isDigit() } },
+                singleLine = true,
+                placeholder = { Text(placeholder) },
+                keyboardOptions = if (numeric) {
+                    KeyboardOptions(keyboardType = KeyboardType.Number)
+                } else {
+                    KeyboardOptions.Default
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+            ) {
+                TextButton(onClick = { open = false }) { Text("取消") }
+                TextButton(onClick = {
+                    onSave(draft)
+                    shown = draft
+                    open = false
+                }) {
+                    Text("确定", color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
+    } else {
+        ValueRow(label = label, value = shown, onClick = { open = true })
     }
 }
 

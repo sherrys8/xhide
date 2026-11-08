@@ -2,9 +2,11 @@ package dev.sherry.xhide.ui
 
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,9 +56,9 @@ import kotlinx.coroutines.delay
 
 /**
  * Runs in the module's own process. It reads neither MMKV nor the injected process's log directory:
- * both live under WeChat's UID. Activation is instead proven by a live broadcast round trip
- * (ActivationProbe); the chip re-probes on tap. The screen otherwise stays a hero, one CTA, and two
- * plain information cards — no hidden list, no surfaces, no appearance switches.
+ * both live under WeChat's UID. Activation is proven instead by a live broadcast round trip
+ * (ActivationProbe), re-probed on every resume; log export is delegated to the injected process the
+ * same way. Otherwise the screen stays a hero, one CTA, and three small cards.
  */
 class MainActivity : ComponentActivity() {
 
@@ -69,6 +74,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 打开即刷新：query 自己清掉上一轮结果并置 checking，UI 靠 snapshot state 重绘。
+        ActivationProbe.request(this)
     }
 
     private fun weChatInstalled(): Boolean = runCatching {
@@ -100,121 +111,137 @@ private fun MainScreen(
             showToast(context, context.getString(R.string.main_export_no_response))
         }
     }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 20.dp),
-    ) {
-        Surface(
-            shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Box {
-            Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 26.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .clip(CircleShape)
-                        .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        Modifier
-                            .size(18.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
-                    )
-                }
-                Spacer(Modifier.height(15.dp))
-                Text(
-                    "xhide",
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.ExtraBold,
-                )
-                Text(
-                    stringResource(R.string.main_hero_tagline),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
-            ActivationChip(Modifier.align(Alignment.TopEnd).padding(14.dp))
-            }
-        }
 
-        Spacer(Modifier.height(14.dp))
-        Button(
-            onClick = onOpenSettings,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(18.dp),
-        ) {
-            Text(stringResource(R.string.main_open_settings), fontWeight = FontWeight.Bold)
-        }
-        if (!weChatInstalled) {
-            Text(
-                stringResource(R.string.main_wechat_not_installed),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 8.dp, start = 4.dp),
-            )
-        }
-
-        Spacer(Modifier.height(18.dp))
-        SectionHead(stringResource(R.string.main_how_to_title))
-        SheetCard {
-            InfoRow(
-                title = "两种方式",
-                body = stringResource(R.string.main_how_to_text),
-            )
-        }
-
-        SectionHead(stringResource(R.string.main_log_section))
-        SheetCard {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    stringResource(R.string.main_export_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Button(
-                    onClick = {
-                        exportNonce = LogExport.request(context)
-                        exportTick++
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    Text(stringResource(R.string.main_export_btn))
-                }
-            }
-        }
-
-        Spacer(Modifier.height(18.dp))
-        Text(
-            BuildConfig.VERSION_NAME,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
+    Box(modifier = Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(R.drawable.app_bg),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alpha = 0.3f,
+            modifier = Modifier.matchParentSize(),
         )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 20.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box {
+                    Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 26.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(54.dp)
+                                .clip(CircleShape)
+                                .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(18.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                            )
+                        }
+                        Spacer(Modifier.height(15.dp))
+                        Text(
+                            "xhide",
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                        Text(
+                            stringResource(R.string.main_hero_tagline),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                    ActivationChip(Modifier.align(Alignment.TopEnd).padding(14.dp))
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Button(
+                onClick = onOpenSettings,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(18.dp),
+            ) {
+                Text(stringResource(R.string.main_open_settings), fontWeight = FontWeight.Bold)
+            }
+            if (!weChatInstalled) {
+                Text(
+                    stringResource(R.string.main_wechat_not_installed),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+                )
+            }
+
+            Spacer(Modifier.height(18.dp))
+            SectionHead(stringResource(R.string.main_how_to_title))
+            SheetCard {
+                InfoRow(
+                    title = "两种方式",
+                    body = stringResource(R.string.main_how_to_text),
+                )
+            }
+
+            SectionHead(stringResource(R.string.main_log_section))
+            SheetCard {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.main_export_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(
+                        onClick = {
+                            exportNonce = LogExport.request(context)
+                            exportTick++
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text(stringResource(R.string.main_export_btn))
+                    }
+                }
+            }
+
+            SectionHead(stringResource(R.string.icon_section_title))
+            SheetCard {
+                IconHideRow()
+            }
+
+            Spacer(Modifier.height(18.dp))
+            Text(
+                BuildConfig.VERSION_NAME,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        }
     }
 }
 
+/** Top-right of the hero: live activation state; tapping re-probes on demand as well. */
 @Composable
 private fun ActivationChip(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    var probe by remember { mutableStateOf(0) }
-    var probing by remember { mutableStateOf(true) }
     val pong = ActivationProbe.lastPong
-    LaunchedEffect(probe) {
-        probing = true
-        ActivationProbe.query(context)
-        delay(1500)
-        probing = false
+    val checking = ActivationProbe.checking
+    LaunchedEffect(checking) {
+        if (checking) {
+            delay(2000)
+            ActivationProbe.markTimeout()
+        }
     }
     val on = pong != null
     Surface(
@@ -224,7 +251,7 @@ private fun ActivationChip(modifier: Modifier = Modifier) {
         } else {
             MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
         },
-        modifier = modifier.clickable { probe++ },
+        modifier = modifier.clickable { ActivationProbe.request(context) },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -237,20 +264,63 @@ private fun ActivationChip(modifier: Modifier = Modifier) {
                     .clip(CircleShape)
                     .background(
                         if (on) MaterialTheme.colorScheme.primary
-                        else if (probing) MaterialTheme.colorScheme.onSurfaceVariant
+                        else if (checking) MaterialTheme.colorScheme.onSurfaceVariant
                         else MaterialTheme.colorScheme.error
                     ),
             )
             Text(
                 stringResource(
                     if (on) R.string.activation_on
-                    else if (probing) R.string.activation_checking
+                    else if (checking) R.string.activation_checking
                     else R.string.activation_off
                 ),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/**
+ * The launcher entry is an activity-alias, so hiding it only disables that component: this Activity
+ * stays reachable from 应用信息 / LSPosed 管理器 and the switch can flip back. DONT_KILL_APP keeps
+ * the page alive through the very tap that hides the icon.
+ */
+@Composable
+private fun IconHideRow() {
+    val context = LocalContext.current
+    val alias = ComponentName(context.packageName, "dev.sherry.xhide.LauncherAlias")
+    var hidden by remember {
+        mutableStateOf(
+            context.packageManager.getComponentEnabledSetting(alias) ==
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        )
+    }
+    fun apply(next: Boolean) {
+        hidden = next
+        context.packageManager.setComponentEnabledSetting(
+            alias,
+            if (next) PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            else PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            PackageManager.DONT_KILL_APP,
+        )
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { apply(!hidden) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.icon_hide_label), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(R.string.icon_hide_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = hidden, onCheckedChange = ::apply)
     }
 }
 
