@@ -51,6 +51,12 @@ jobs:
           XHIDE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease
 
+      - name: Report APK size
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release.apk
+          ls -l "$apk" | awk '{printf "APK size: %.2f MB\n", $5/1048576}'
+
       - name: Collect APK
         run: |
           set -euo pipefail

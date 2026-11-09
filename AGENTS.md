@@ -43,7 +43,7 @@
 - **冷启动时别在 onCreate 里弹对话框**：那一刻 LauncherUI 还可能被微信换掉，窗口 token 失效会抛 `BadTokenException`。挂起标记，等 `onActivityResumed(LauncherUI)` 再弹（这也顺带满足"资源与主题就绪"）。
 - **隐藏平台类也要走 `libs/stubs`**：`android.app.ActivityThread`（前后台判定与 `getTopMostActivity` 要用）不在 android.jar 的公开 API 里，直接 import 是 `Unresolved reference`，只能像宿主类那样放一份 compileOnly stub。同理 `com.tencent.wcdb.database.SQLiteDatabase`。
 - **包号不能是 0x7f，也不能是 0x69**：`Startup` 启动时断言 `res_inject_success` 的包号不是 0x7f；不加 `--package-id` 就会在微信进程内解析不到自己的字符串资源。**0x69 实测也不够用**——微信自己还加载了一个同样声明 0x69 的包，而 AssetManager 解析一个 id 时是**把所有声称该 id 的包挨个试**的，于是我们约四分之一的字符串 id 落到了那个包的文件型条目上，`getString` 返回的是 `res/HQ.xml` 这种资源路径而不是文案（真机设置页截图可见）。现在用 **0x64**。要换包号，先看设置页每一行文字是不是中文。
-- P0 故意不 minify，因此 APK 约 26 MB。收口前要开 R8 + keep 规则压体积，同时给 xposed 入口、委托属性名（缓存键依赖它不被混淆改名）留好 keep 规则。
+- 收体积分两阶段：**阶段 1 = 只 shrink 不混淆**（已开 `isMinifyEnabled` + shrink resources，规则 `app/proguard-rules.pro` 里 `-dontobfuscate`）。DexResolve 缓存键取的是委托属性的运行时 `KProperty.name`，libxposed 入口按名加载，改名只在真机才暴露，CI 抓不到——所以混淆单独放阶段 2，真机验证过阶段 1 的 APK 之后再议，届时要给 Entry、ContentProvider 出口和 `@Serializable` 模型留 keep 规则。
 - CI 两个 job：`build.yml` 的 `build`（`assembleRelease` + 四个 `KEYSTORE_*` secret，复用 WcS 的 `my-release-key.jks`）→ `upload-telegram`（本地 `telegram-bot-api` 容器投递 APK，需要 `TELEGRAM_TOKEN` / `TELEGRAM_CHAT_ID`，可选 `TELEGRAM_MESSAGE_THREAD_ID`；这两个 secret 没配时该 job **故意判失败**，不静默跳过）。判真绿 = `build` 成功 **且** telegram 返回 `"ok":true`。取产物仍可 `gh run download -R sherrys8/xhide -n xhide-apk`，但走 GitHub 直连很慢（实测 ~1 MB/分钟），所以优先用 Telegram 那条。
 
 ## 验证路径

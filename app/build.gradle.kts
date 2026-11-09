@@ -63,9 +63,15 @@ android {
 
     buildTypes {
         release {
-            // No shrinking yet: a mis-kept Xposed entry or DexKit matcher fails at runtime,
-            // not at build time, so R8 rules stay out of the picture until the APK is proven.
-            isMinifyEnabled = false
+            // Shrink-only, no obfuscation: DexResolve cache keys are runtime KProperty names and the
+            // xposed entry is loaded by name from java_init.list, so we strip unused classes first
+            // while keeping every name stable; renaming can only be caught on device, not in CI.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig = if (hasKeystore) {
                 signingConfigs.getByName("release")
             } else {
