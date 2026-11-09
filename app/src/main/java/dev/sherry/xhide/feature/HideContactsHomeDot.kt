@@ -129,13 +129,12 @@ private fun HideContacts.installChatTransitionRepaint() {
  * 只在隐藏真正生效时才记：列表正显示着的时候用户本来就能看见这条会话，再叠个红点是重复提醒。
  */
 /**
- * 红点由自己的开关驱动；「微信团队提醒」开着时也一并跟踪。
+ * 红点只由它自己的开关控制。
  *
- * 团队提醒会把原通知换成一条不含联系人信息的提示，用户更需要一个能回看的落点，所以这两个面
- * 合成一个入口：开团队提醒就等于连红点一起开。
+ * 刻意不和「微信团队提醒」联动：团队提醒解决的是「不给看通知内容」，标题栏要不要留点
+ * 是另一个决定，两个开关各管一件事。想同时要，就两个都打开。
  */
-private fun trackingDots(): Boolean =
-    surfaceOn(HideSurface.HOME_DOT) || surfaceOn(HideSurface.TEAM_SUMMARY)
+private fun trackingDots(): Boolean = surfaceOn(HideSurface.HOME_DOT)
 
 fun HideContacts.onHiddenMessageArrived(values: ContentValues) {
     if (values.getAsInteger("isSend") == 1) return

@@ -75,8 +75,8 @@
     <string name="surface_unread_desc">这一面靠把会话标成已读实现，被清掉的未读事后无法还原。想保留那条已收到的消息痕迹就别开。</string>
     <string name="surface_mute_desc">加入名单时立刻开免打扰；从名单里取消不会还原原来的免打扰状态。</string>
     <string name="surface_notifications_desc">隐藏状态下不再弹出通知栏、横幅与锁屏提醒；开启「微信团队提醒」时改为弹一条团队提醒，否则完全静默。恢复显示后照常提醒。</string>
-    <string name="surface_home_dot_desc">隐藏期间收到新消息时，会话列表标题栏出现红点，看过即消。开启「微信团队提醒」时这一项自动生效。</string>
-    <string name="surface_team_summary_desc">隐藏状态下把新消息替换成一条「微信团队」提醒，并点亮会话列表红点；恢复显示后仍弹出联系人本人的通知。</string>
+    <string name="surface_home_dot_desc">隐藏期间收到新消息时，会话列表标题栏出现红点，看过即消。</string>
+    <string name="surface_team_summary_desc">隐藏状态下把新消息替换成一条「微信团队」提醒；恢复显示后仍弹出联系人本人的通知。</string>
     <string name="surface_pat_desc">来自隐藏联系人的拍一拍会被直接丢弃：那一行根本不落库，也不摘要、不置顶。</string>
     <string name="surface_contacts_desc">通讯录列表、字母索引与联系人总数都不含隐藏联系人。</string>
     <string name="surface_contact_label_desc">标签成员改在存储层筛，代价是按标签群发时隐藏联系人也收不到。</string>
