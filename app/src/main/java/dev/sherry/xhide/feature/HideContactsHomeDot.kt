@@ -87,7 +87,9 @@ fun HideContacts.uninstallHomeDot() {
 }
 
 private val homeDotTalkerListener = InputBar.TalkerListener { talker ->
-    if (!HideContacts.isActive || !surfaceOn(HideSurface.HOME_DOT)) return@TalkerListener
+    // 这里必须和 trackingDots() 用同一个判据：只开「微信团队提醒」时红点也会亮，
+    // 若这里还只认 HOME_DOT，点开聊天就清不掉，红点会一直挂着。
+    if (!HideContacts.isActive || !trackingDots()) return@TalkerListener
     mainHandler.post {
         val current = pending()
         val rest = current - talker
@@ -126,11 +128,20 @@ private fun HideContacts.installChatTransitionRepaint() {
  *
  * 只在隐藏真正生效时才记：列表正显示着的时候用户本来就能看见这条会话，再叠个红点是重复提醒。
  */
+/**
+ * 红点由自己的开关驱动；「微信团队提醒」开着时也一并跟踪。
+ *
+ * 团队提醒会把原通知换成一条不含联系人信息的提示，用户更需要一个能回看的落点，所以这两个面
+ * 合成一个入口：开团队提醒就等于连红点一起开。
+ */
+private fun trackingDots(): Boolean =
+    surfaceOn(HideSurface.HOME_DOT) || surfaceOn(HideSurface.TEAM_SUMMARY)
+
 fun HideContacts.onHiddenMessageArrived(values: ContentValues) {
     if (values.getAsInteger("isSend") == 1) return
     val talker = values.getAsString("talker") ?: return
     if (!isHiddenNow(talker)) return
-    if (!surfaceOn(HideSurface.HOME_DOT)) return
+    if (!trackingDots()) return
 
     mainHandler.post {
         val current = pending()
@@ -149,7 +160,7 @@ fun HideContacts.onHiddenMessageArrived(values: ContentValues) {
  * **从聊天页返回列表不走它**，那一路由 [installChatTransitionRepaint] 补。
  */
 fun HideContacts.refreshHomeDot() {
-    if (!isActive || !surfaceOn(HideSurface.HOME_DOT)) return
+    if (!isActive || !trackingDots()) return
     mainHandler.post { paint() }
 }
 
@@ -180,7 +191,7 @@ private fun paint() {
     val waiting = stored.filter { it in HideContacts.hiddenContacts }.toSet()
     if (waiting.size != stored.size) Prefs.putStringSet(KEY_PENDING, waiting)
 
-    val show = waiting.isNotEmpty() && surfaceOn(HideSurface.HOME_DOT)
+    val show = waiting.isNotEmpty() && trackingDots()
     val launcher = LauncherUI.getInstance()
     val decor = launcher?.window?.decorView
     if (decor == null) {

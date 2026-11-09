@@ -40,14 +40,23 @@ import dev.sherry.xhide.core.hookBefore
  * state per invocation, so flipping the 隐藏联系人 switch takes effect immediately without a restart,
  * in both processes.
  *
+ * ## 显示态透传
+ *
+ * 拦截的前提是「当前真的处于隐藏态」（[HideContacts.awayHiddenNow]，落盘、`:push` 可读）。
+ * 到点恢复显示、或本身就没进隐藏态时，宿主通知原样弹出，联系人是谁就显示谁；此时不会出现
+ * 「明明能看到会话，却收到一条微信团队」的错位。
+ *
+ * 「微信团队提醒」面自己就带拦截：只要它开着，隐藏态下原通知被替换成团队提醒，不再需要同时
+ * 打开「消息通知」。反之「消息通知」只做静默抑制，不开团队提醒就不会补任何提示。
+ *
  * ## Known inconsistency: `temporarilyShown` is main-process only
  *
  * [HideContacts]'s temporary-show escape hatch (`#show` in the input bar, or the triple-tap on the
  * main-screen title) is a plain in-memory flag in the main process; it is deliberately **not**
  * persisted. `:push` cannot see it, and duplicating it into MMKV would mean persisting a state that
  * is supposed to die with the process. The accepted consequence: while temporary-show is active a
- * hidden contact's chats and contact rows reappear, but their **notifications stay suppressed**.
- * Turn 隐藏联系人 off entirely to get notifications back.
+ * hidden contact's chats and contact rows reappear, but their **notifications stay suppressed**
+ * (`awayHidden` is still true). Use 定时到点恢复显示 or 关掉隐藏联系人 if notifications must come back.
  */
 object HideContactsNotifications : Feature("隐藏联系人通知抑制", setOf(ProcessKind.MAIN, ProcessKind.PUSH)) {
 
@@ -97,20 +106,32 @@ object HideContactsNotifications : Feature("隐藏联系人通知抑制", setOf(
     }
 
     /**
-     * Whether a notification for [wxId] must be swallowed.
+     * 这条消息是否处在「该由我们接管通知」的条件下：总开关开着、人在名单里、**并且当前是隐藏态**。
      *
-     * Everything is read from [Prefs] (MMKV in `MULTI_PROCESS_MODE`) rather than from
-     * [HideContacts]'s runtime state, because none of that state exists in `:push`:
-     * - the feature switch persists under the feature's `technicalId`, so the 隐藏联系人 switch is
-     *   readable here;
-     * - `HideContacts.hiddenContacts` is itself nothing but a [Prefs] string-set read.
+     * 隐藏态用 [HideContacts.awayHiddenNow]（落盘的那一位）而不是 `isHidingActive`：通知在
+     * `:push` 里发，那边没有主进程的 `temporarilyShown`，看内存态只会拿到独立的初值。
      *
-     * `HideContacts.temporarilyShown` is intentionally *not* consulted — see the class KDoc.
+     * 这一层判断是显示态透传的关键：列表已经可见的时候再去拦通知、发团队提醒，用户看到的就是
+     * 「明明没隐藏却收到微信团队」——这正是要修掉的行为。
+     */
+    private fun isCandidate(wxId: String): Boolean =
+        HideContacts.isEnabled &&
+                HideContacts.awayHiddenNow &&
+                wxId in HideContacts.hiddenContacts
+
+    /**
+     * 是否要拦掉宿主这条通知。
+     *
+     * 两个面都能让通知消失：`TEAM_SUMMARY` 是"换成微信团队"，`NOTIFICATIONS` 是"静默吞掉"。
+     * 只要开了其中一个就拦，再由 [shouldReplace] 决定要不要补一条团队提醒。
      */
     private fun isSuppressed(wxId: String): Boolean =
-        surfaceOn(HideSurface.NOTIFICATIONS) &&
-                HideContacts.isEnabled &&
-                wxId in HideContacts.hiddenContacts
+        isCandidate(wxId) &&
+                (surfaceOn(HideSurface.TEAM_SUMMARY) || surfaceOn(HideSurface.NOTIFICATIONS))
+
+    /** 拦掉之后要不要补「微信团队」提醒：只有开了这一面才补，否则就是无声抑制。 */
+    private fun shouldReplace(wxId: String): Boolean =
+        isCandidate(wxId) && surfaceOn(HideSurface.TEAM_SUMMARY)
 
     // ── 微信团队提醒 ────────────────────────────────────────────────────────────────────────────
     //
@@ -198,7 +219,7 @@ object HideContactsNotifications : Feature("隐藏联系人通知抑制", setOf(
                 if (!isSuppressed(talker)) return@hookBefore
                 Logger.i(TAG, "suppressing message notification from $talker")
                 result = null
-                postTeamAlert()
+                if (shouldReplace(talker)) postTeamAlert()
             })
         } else {
             Logger.w(TAG, "dealNotify wasn't resolved; message notifications stay visible")
@@ -214,7 +235,7 @@ object HideContactsNotifications : Feature("隐藏联系人通知抑制", setOf(
             if (!isSuppressed(userName)) return@hookBefore
             Logger.i(TAG, "suppressing LightPush notification from $userName")
             result = null
-            postTeamAlert()
+            if (shouldReplace(userName)) postTeamAlert()
         })
     }
 }

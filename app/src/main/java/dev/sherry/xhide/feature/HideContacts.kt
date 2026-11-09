@@ -99,6 +99,14 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
 
     val isHidingActive: Boolean get() = awayHidden && !temporarilyShown
 
+    /**
+     * 只包含落盘的那一层隐藏态，跨进程可读。
+     *
+     * [isHidingActive] 还叠了主进程内存里的 [temporarilyShown]，而通知是在 `:push` 里发的，
+     * 那边看到的内存位永远是初始值。通知侧要判断「现在到底是隐藏还是显示」，只能认这一层。
+     */
+    val awayHiddenNow: Boolean get() = awayHidden
+
     fun isHiddenNow(wxId: String): Boolean = isHidingActive && wxId in hiddenContacts
 
     /** The pass-through valve: while hiding is not in effect every rewriter skips its work. */
