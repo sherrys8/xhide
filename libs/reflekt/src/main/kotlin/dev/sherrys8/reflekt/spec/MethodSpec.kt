@@ -1,8 +1,8 @@
 @file:Suppress("unused")
 
-package dev.ujhhgtg.reflekt.spec
+package dev.sherrys8.reflekt.spec
 
-import dev.ujhhgtg.reflekt.utils.toModifierSet
+import dev.sherrys8.reflekt.utils.toModifierSet
 import java.lang.reflect.Method
 import kotlin.reflect.KClass
 

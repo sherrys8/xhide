@@ -1,6 +1,6 @@
 @file:Suppress("unused")
 
-package dev.ujhhgtg.reflekt.spec
+package dev.sherrys8.reflekt.spec
 
 data object AnyType
 

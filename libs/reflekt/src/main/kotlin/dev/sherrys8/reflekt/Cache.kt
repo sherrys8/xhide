@@ -1,4 +1,4 @@
-package dev.ujhhgtg.reflekt
+package dev.sherrys8.reflekt
 
 import java.util.concurrent.ConcurrentHashMap
 

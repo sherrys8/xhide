@@ -4,7 +4,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.os.CancellationSignal
 import com.tencent.wcdb.database.SQLiteDatabase
-import dev.ujhhgtg.reflekt.reflekt
+import dev.sherrys8.reflekt.reflekt
 import dev.sherry.xhide.core.Logger
 import dev.sherry.xhide.core.Service
 import dev.sherry.xhide.core.hookAfter

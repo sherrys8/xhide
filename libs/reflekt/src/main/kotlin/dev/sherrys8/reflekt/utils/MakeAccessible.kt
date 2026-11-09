@@ -1,6 +1,6 @@
 @file:Suppress("NOTHING_TO_INLINE")
 
-package dev.ujhhgtg.reflekt.utils
+package dev.sherrys8.reflekt.utils
 
 import java.lang.reflect.AccessibleObject
 

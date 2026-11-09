@@ -7,7 +7,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import com.tencent.mm.ui.LauncherUI
-import dev.ujhhgtg.reflekt.reflekt
+import dev.sherrys8.reflekt.reflekt
 import dev.sherry.xhide.core.HostInfo
 import dev.sherry.xhide.core.Logger
 import dev.sherry.xhide.core.Prefs

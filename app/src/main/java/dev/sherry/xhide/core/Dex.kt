@@ -2,7 +2,7 @@ package dev.sherry.xhide.core
 
 import android.os.Handler
 import android.os.Looper
-import dev.ujhhgtg.reflekt.utils.ReflectionClassLoader
+import dev.sherrys8.reflekt.utils.ReflectionClassLoader
 import org.luckypray.dexkit.DexKitBridge
 import org.luckypray.dexkit.result.ClassData
 import org.luckypray.dexkit.result.FieldData

@@ -1,4 +1,4 @@
-package dev.ujhhgtg.reflekt.utils
+package dev.sherrys8.reflekt.utils
 
 import java.lang.reflect.Member
 import java.lang.reflect.Modifier

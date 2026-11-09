@@ -1,16 +1,16 @@
 @file:Suppress("unused")
 
-package dev.ujhhgtg.reflekt
+package dev.sherrys8.reflekt
 
-import dev.ujhhgtg.reflekt.reflected.InstanceReflectedConstructor
-import dev.ujhhgtg.reflekt.reflected.InstanceReflectedField
-import dev.ujhhgtg.reflekt.reflected.InstanceReflectedMethod
-import dev.ujhhgtg.reflekt.reflected.ReflectedConstructor
-import dev.ujhhgtg.reflekt.reflected.ReflectedField
-import dev.ujhhgtg.reflekt.reflected.ReflectedMethod
-import dev.ujhhgtg.reflekt.spec.ConstructorSpec
-import dev.ujhhgtg.reflekt.spec.FieldSpec
-import dev.ujhhgtg.reflekt.spec.MethodSpec
+import dev.sherrys8.reflekt.reflected.InstanceReflectedConstructor
+import dev.sherrys8.reflekt.reflected.InstanceReflectedField
+import dev.sherrys8.reflekt.reflected.InstanceReflectedMethod
+import dev.sherrys8.reflekt.reflected.ReflectedConstructor
+import dev.sherrys8.reflekt.reflected.ReflectedField
+import dev.sherrys8.reflekt.reflected.ReflectedMethod
+import dev.sherrys8.reflekt.spec.ConstructorSpec
+import dev.sherrys8.reflekt.spec.FieldSpec
+import dev.sherrys8.reflekt.spec.MethodSpec
 import java.lang.reflect.Constructor
 import java.lang.reflect.Field
 import java.lang.reflect.Method

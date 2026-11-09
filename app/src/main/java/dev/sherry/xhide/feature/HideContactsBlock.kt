@@ -6,7 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import dev.sherry.xhide.core.Logger
 import dev.sherry.xhide.core.hookBefore
-import dev.ujhhgtg.reflekt.reflekt
+import dev.sherrys8.reflekt.reflekt
 
 private const val TAG = "HideContactsBlock"
 

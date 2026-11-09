@@ -2,8 +2,8 @@ package dev.sherry.xhide.host
 
 import android.os.Handler
 import android.os.Looper
-import dev.ujhhgtg.reflekt.reflekt
-import dev.ujhhgtg.reflekt.utils.createInstance
+import dev.sherrys8.reflekt.reflekt
+import dev.sherrys8.reflekt.utils.createInstance
 import dev.sherry.xhide.core.Logger
 import dev.sherry.xhide.core.Service
 import dev.sherry.xhide.core.dexClass

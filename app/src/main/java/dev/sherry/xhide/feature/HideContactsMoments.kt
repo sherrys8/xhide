@@ -5,8 +5,8 @@ import com.tencent.mm.protocal.protobuf.SnsObject
 import dev.sherry.xhide.core.Logger
 import dev.sherry.xhide.core.hookAfter
 import dev.sherry.xhide.core.hookBefore
-import dev.ujhhgtg.reflekt.reflekt
-import dev.ujhhgtg.reflekt.utils.makeAccessible
+import dev.sherrys8.reflekt.reflekt
+import dev.sherrys8.reflekt.utils.makeAccessible
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.LinkedList

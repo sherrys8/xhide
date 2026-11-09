@@ -19,8 +19,8 @@ import android.view.ViewParent
 import android.view.ViewGroup
 import android.widget.TextView
 import com.tencent.mm.ui.LauncherUI
-import dev.ujhhgtg.reflekt.reflekt
-import dev.ujhhgtg.reflekt.utils.toClassOrNull
+import dev.sherrys8.reflekt.reflekt
+import dev.sherrys8.reflekt.utils.toClassOrNull
 import dev.sherry.xhide.R
 import dev.sherry.xhide.core.Feature
 import dev.sherry.xhide.core.Foreground

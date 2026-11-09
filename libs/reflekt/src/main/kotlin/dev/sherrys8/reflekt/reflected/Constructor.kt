@@ -1,6 +1,6 @@
 @file:Suppress("unused")
 
-package dev.ujhhgtg.reflekt.reflected
+package dev.sherrys8.reflekt.reflected
 
 import java.lang.reflect.Constructor
 

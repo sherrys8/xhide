@@ -1,8 +1,8 @@
 @file:Suppress("unused")
 
-package dev.ujhhgtg.reflekt.reflected
+package dev.sherrys8.reflekt.reflected
 
-import dev.ujhhgtg.reflekt.utils.makeAccessible
+import dev.sherrys8.reflekt.utils.makeAccessible
 import java.lang.reflect.Field
 
 open class BaseReflectedField(open val self: Field) {

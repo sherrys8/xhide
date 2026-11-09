@@ -2,8 +2,8 @@ package dev.sherry.xhide.host
 
 import android.text.Editable
 import android.text.TextWatcher
-import dev.ujhhgtg.reflekt.reflekt
-import dev.ujhhgtg.reflekt.utils.toClass
+import dev.sherrys8.reflekt.reflekt
+import dev.sherrys8.reflekt.utils.toClass
 import dev.sherry.xhide.core.Logger
 import dev.sherry.xhide.core.Service
 import dev.sherry.xhide.core.hookAfter

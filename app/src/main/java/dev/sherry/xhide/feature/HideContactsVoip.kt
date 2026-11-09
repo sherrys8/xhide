@@ -9,8 +9,8 @@ import dev.sherry.xhide.core.hookAfter
 import dev.sherry.xhide.core.hookBefore
 import dev.sherry.xhide.core.hostClassLoader
 import dev.sherry.xhide.host.Database
-import dev.ujhhgtg.reflekt.reflekt
-import dev.ujhhgtg.reflekt.utils.toClassOrNull
+import dev.sherrys8.reflekt.reflekt
+import dev.sherrys8.reflekt.utils.toClassOrNull
 
 private const val TAG = "HideContacts.Voip"
 

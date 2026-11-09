@@ -10,8 +10,8 @@ import com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingAdditionHead
 import com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupAccountInfo
 import com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupMain
 import com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupPersonalInfo
-import dev.ujhhgtg.reflekt.reflekt
-import dev.ujhhgtg.reflekt.utils.createInstance
+import dev.sherrys8.reflekt.reflekt
+import dev.sherrys8.reflekt.utils.createInstance
 import dev.sherry.xhide.R
 import dev.sherry.xhide.boot.HybridClassLoader
 import dev.sherry.xhide.boot.SettingsEntryPoint

@@ -11,7 +11,7 @@ import android.content.res.Configuration
 import android.os.IBinder
 import android.util.ArrayMap
 import android.widget.Toast
-import dev.ujhhgtg.reflekt.utils.makeAccessible
+import dev.sherrys8.reflekt.utils.makeAccessible
 
 private val mActivitiesField by lazy {
     ActivityThread::class.java.getDeclaredField("mActivities").makeAccessible()

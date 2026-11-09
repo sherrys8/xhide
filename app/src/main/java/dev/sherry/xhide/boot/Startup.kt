@@ -2,9 +2,9 @@ package dev.sherry.xhide.boot
 
 import android.app.Application
 import android.content.Context
-import dev.ujhhgtg.reflekt.reflekt
-import dev.ujhhgtg.reflekt.utils.ReflectionClassLoader
-import dev.ujhhgtg.reflekt.utils.toClass
+import dev.sherrys8.reflekt.reflekt
+import dev.sherrys8.reflekt.utils.ReflectionClassLoader
+import dev.sherrys8.reflekt.utils.toClass
 import dev.sherry.xhide.R
 import dev.sherry.xhide.core.ActivationProbe
 import dev.sherry.xhide.core.Boot

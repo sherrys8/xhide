@@ -1,13 +1,13 @@
 @file:Suppress("unused", "NOTHING_TO_INLINE")
 
-package dev.ujhhgtg.reflekt
+package dev.sherrys8.reflekt
 
-import dev.ujhhgtg.reflekt.reflected.ReflectedConstructor
-import dev.ujhhgtg.reflekt.reflected.ReflectedField
-import dev.ujhhgtg.reflekt.reflected.ReflectedMethod
-import dev.ujhhgtg.reflekt.spec.ConstructorSpec
-import dev.ujhhgtg.reflekt.spec.FieldSpec
-import dev.ujhhgtg.reflekt.spec.MethodSpec
+import dev.sherrys8.reflekt.reflected.ReflectedConstructor
+import dev.sherrys8.reflekt.reflected.ReflectedField
+import dev.sherrys8.reflekt.reflected.ReflectedMethod
+import dev.sherrys8.reflekt.spec.ConstructorSpec
+import dev.sherrys8.reflekt.spec.FieldSpec
+import dev.sherrys8.reflekt.spec.MethodSpec
 import kotlin.reflect.KClass
 
 inline fun <T : Any> KClass<T>.reflekt(): Reflect<T> = Reflect(java)

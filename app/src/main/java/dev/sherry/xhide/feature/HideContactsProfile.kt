@@ -10,9 +10,9 @@ import dev.sherry.xhide.core.Logger
 import dev.sherry.xhide.core.hookAfter
 import dev.sherry.xhide.core.hookBefore
 import dev.sherry.xhide.core.showToast
-import dev.ujhhgtg.reflekt.reflekt
-import dev.ujhhgtg.reflekt.utils.isSubclassOf
-import dev.ujhhgtg.reflekt.utils.makeAccessible
+import dev.sherrys8.reflekt.reflekt
+import dev.sherrys8.reflekt.utils.isSubclassOf
+import dev.sherrys8.reflekt.utils.makeAccessible
 
 private const val TAG = "HideContacts.Profile"
 
