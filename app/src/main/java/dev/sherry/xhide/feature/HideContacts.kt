@@ -90,6 +90,13 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
      */
     private var awayHidden by Prefs.prefOption("hide_away_hidden", false)
 
+    /**
+     * 定时「恢复显示」的持久锁。落盘而不是内存：用户排的是「这段时间要能看到」，
+     * 离开微信、息屏、进程重启都不该把它打断，否则下一次切后台就会把显示窗口吃掉。
+     * 只有「到点隐藏」或者用户手动 #hide 才关掉它。
+     */
+    private var scheduleShown by Prefs.prefOption("hide_schedule_shown", false)
+
     val isHidingActive: Boolean get() = awayHidden && !temporarilyShown
 
     fun isHiddenNow(wxId: String): Boolean = isHidingActive && wxId in hiddenContacts
@@ -187,7 +194,43 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
         Conversation.reloadConversations()
     }
 
+    /**
+     * Applies a schedule firing as a *persistent* state flip rather than a session-only reveal.
+     *
+     * [hide] = true  -> 进入隐藏态并关掉显示锁，之后离开微信仍是隐藏。
+     * [hide] = false -> 放开隐藏态并打开显示锁，离开微信/息屏都不再触发隐藏，
+     *                   直到下一次「到点隐藏」或用户手动 #hide。
+     */
+    fun applyScheduleAction(hide: Boolean) {
+        if (hide) {
+            scheduleShown = false
+            val wasHidden = awayHidden
+            val wasShown = temporarilyShown
+            temporarilyShown = false
+            awayHidden = true
+            // 和 enterAwayHidden 同一条判据：状态位没翻但覆盖还开着时，列表也要重绘。
+            if (!wasHidden || wasShown) Conversation.reloadConversations()
+            finishHiddenChats()
+        } else {
+            scheduleShown = true
+            temporarilyShown = false
+            val wasHidden = awayHidden
+            awayHidden = false
+            if (wasHidden) Conversation.reloadConversations()
+        }
+    }
+
+    /** Drops the display lock without touching the hide state — used when the last schedule is deleted. */
+    fun clearScheduleShown() {
+        scheduleShown = false
+    }
+
     private fun enterAwayHidden() {
+        // 定时显示窗口内离开微信/息屏不算「离开」：用户明确要求这段时间保持可见。
+        if (scheduleShown) {
+            Logger.d(TAG, "away trigger ignored: schedule keeps the list shown")
+            return
+        }
         val wasHidden = awayHidden
         val wasShown = temporarilyShown
         temporarilyShown = false
@@ -1121,11 +1164,16 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
     private fun reHide(footer: Any) {
         val context = (footer as View).context
         InputBar.clearText(footer)
-        if (!temporarilyShown) {
+        // 显示锁生效时列表本来就是可见的，此时 #hide 应当真的隐藏，而不是提示「没有临时显示」。
+        if (!temporarilyShown && !scheduleShown) {
             showToast(context, context.getString(R.string.contacts_hide_nothing_to_restore))
             return
         }
         temporarilyShown = false
+        if (scheduleShown) {
+            scheduleShown = false
+            if (!awayHidden) enterAwayHidden()
+        }
         showToast(context, hintFor(context, hideHintText, R.string.contacts_hide_restored, effectiveShowCommand))
         Conversation.reloadConversations()
     }

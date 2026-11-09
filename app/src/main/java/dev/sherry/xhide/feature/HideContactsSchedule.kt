@@ -101,6 +101,9 @@ object HideContactsSchedule {
 
     private const val KEY_SCHEDULES = "hide_contacts_schedules"
 
+    /** 水位线：最后一次已应用触发的时间，见 [appliedAt]。 */
+    private const val KEY_APPLIED_AT = "hide_schedule_applied_at"
+
     /**
      * Namespaced under xhide, so it cannot collide with any of WeChat's own broadcasts. The broadcast
      * is additionally package-restricted (see [pendingIntentFor]) and the receiver is registered
@@ -117,6 +120,15 @@ object HideContactsSchedule {
     private const val URI_SCHEME = "xhide"
 
     private var raw by Prefs.prefOption(KEY_SCHEDULES, "")
+
+    /**
+     * 最后一次真正应用过的触发时刻（epoch millis），落盘。
+     *
+     * 没有它，[catchUp] 每次进程启动都会把「最近一次已经过去的触发」再放一遍：用户上午手动
+     * #hide 之后，随便一次进程重启就会把 08:00 的「恢复显示」重新盖上去。有了这个水位线，
+     * 只有晚于它的触发才算错过，手动操作的结果才能活过一次重启。
+     */
+    private var appliedAt by Prefs.prefOption(KEY_APPLIED_AT, 0L)
 
     /** Whether [install] has run in this process. Guards [resync] against arming a disabled feature. */
     private var installed = false
@@ -199,6 +211,8 @@ object HideContactsSchedule {
     @Synchronized
     fun mutate(transform: (List<HideSchedule>) -> List<HideSchedule>): List<HideSchedule> {
         schedules = transform(schedules)
+        // 最后一条定时被删掉后，没有「到点隐藏」来收尾；锁必须顺手清掉，否则列表会一直可见。
+        if (schedules.isEmpty()) HideContacts.clearScheduleShown()
         resync()
         return schedules
     }
@@ -369,6 +383,8 @@ object HideContactsSchedule {
 
         Logger.i(TAG, "schedule $id fired: ${schedule.action}")
         apply(schedule.action)
+        // 写水位线，让同一时刻的触发不会在下次进程启动时被 catch-up 再放一遍。
+        appliedAt = System.currentTimeMillis()
 
         if (schedule.kind == HideScheduleKind.ONCE) {
             removeStored(setOf(id))
@@ -382,8 +398,12 @@ object HideContactsSchedule {
         if (next != null) arm(id, next) else armedIds -= id
     }
 
+    /**
+     * 定时改的是持久态，不是本次会话的临时显示：`SHOW` 会打开显示锁，让离开微信、息屏、
+     * 进程重启都不再把它盖掉，直到下一次 `HIDE` 或用户手动 #hide。
+     */
     private fun apply(action: HideScheduleAction) =
-        HideContacts.setTemporarilyShown(action == HideScheduleAction.SHOW)
+        HideContacts.applyScheduleAction(action == HideScheduleAction.HIDE)
 
     // ── startup catch-up ─────────────────────────────────────────────────────────────────────────
 
@@ -419,8 +439,15 @@ object HideContactsSchedule {
         removeStored(elapsedOnceIds)
 
         if (mostRecent == null) return
+        // 只有晚于水位线的触发才算「这次真的错过」。否则每次重启都会重放同一条旧触发，
+        // 把用户手动 #hide 之后的隐藏态翻回显示。
+        if (mostRecent.first <= appliedAt) {
+            Logger.d(TAG, "catch-up skipped: ${mostRecent.second.id} already applied at $appliedAt")
+            return
+        }
         Logger.i(TAG, "startup catch-up applying ${mostRecent.second.action} from ${mostRecent.second.id}")
         apply(mostRecent.second.action)
+        appliedAt = mostRecent.first
     }
 
     // ── time arithmetic ──────────────────────────────────────────────────────────────────────────

@@ -166,9 +166,9 @@
     <string name="settings_schedules">定时</string>
     <string name="schedule_none">还没有定时项。添加一条每天定点切换显示状态。</string>
     <string name="schedule_add">添加定时</string>
-    <string name="schedule_add_hint">格式 HH:mm，例如 23:30；动作二选一。</string>
+    <string name="schedule_add_hint">格式 HH:mm，例如 23:30。到点隐藏会进入隐藏态；到点恢复显示会一直可见——离开微信、息屏都不再隐藏，直到下一次到点隐藏。</string>
     <string name="schedule_time_placeholder">HH:mm</string>
-    <string name="schedule_action_show">到点显示</string>
+    <string name="schedule_action_show">到点恢复显示</string>
     <string name="schedule_action_hide">到点隐藏</string>
     <string name="schedule_invalid_time">时间格式不对，请用 HH:mm</string>
     <string name="schedule_delete">删除</string>
@@ -230,7 +230,7 @@
     <string name="clear_confirm_title">清除解析记录？</string>
     <string name="clear_confirm_body">清除后微信会退出。重新打开会重新解析，解析完成并再次重启微信之前，隐藏功能不生效。</string>
     <string name="sched_add_row">新增时段</string>
-    <string name="sched_note">HH:mm · 动作二选一</string>
+    <string name="sched_note">HH:mm · 恢复显示保持到下次隐藏</string>
     <string name="activation_on">已激活</string>
     <string name="activation_off">未激活</string>
     <string name="activation_checking">检测中</string>
