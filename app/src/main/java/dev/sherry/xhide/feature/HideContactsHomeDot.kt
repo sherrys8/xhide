@@ -87,8 +87,8 @@ fun HideContacts.uninstallHomeDot() {
 }
 
 private val homeDotTalkerListener = InputBar.TalkerListener { talker ->
-    // 这里必须和 trackingDots() 用同一个判据：只开「微信团队提醒」时红点也会亮，
-    // 若这里还只认 HOME_DOT，点开聊天就清不掉，红点会一直挂着。
+    // 必须和「亮红点」用同一个判据，否则会出现只加不减：亮的时候认的条件，清理时也得认，
+    // 不然后者早退，pending 里那条永远删不掉，红点亮着却点不开。
     if (!HideContacts.isActive || !trackingDots()) return@TalkerListener
     mainHandler.post {
         val current = pending()
