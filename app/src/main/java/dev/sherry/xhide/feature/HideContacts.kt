@@ -224,11 +224,9 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
         onHiddenMessageArrived(values)
     }
 
-    fun setTemporarilyShown(shown: Boolean) {
-        if (temporarilyShown == shown) return
-        temporarilyShown = shown
-        Conversation.reloadConversations()
-    }
+    // 这里原本有个 setTemporarilyShown(shown) 方便外部改临时显示；属性改成自定义 setter 之后，
+    // 它和属性 setter 生成同一个 JVM 签名 (Z)V，编译期平台声明冲突。调用方（定时）已改走
+    // applyScheduleAction，外部也不再需要这个入口，所以直接移除而不是改名。
 
     /**
      * Applies a schedule firing as a *persistent* state flip rather than a session-only reveal.
