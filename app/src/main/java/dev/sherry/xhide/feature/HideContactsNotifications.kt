@@ -49,14 +49,14 @@ import dev.sherry.xhide.core.hookBefore
  * 「微信团队提醒」面自己就带拦截：只要它开着，隐藏态下原通知被替换成团队提醒，不再需要同时
  * 打开「消息通知」。反之「消息通知」只做静默抑制，不开团队提醒就不会补任何提示。
  *
- * ## Known inconsistency: `temporarilyShown` is main-process only
+ * ## `temporarilyShown` 的跨进程镜像
  *
- * [HideContacts]'s temporary-show escape hatch (`#show` in the input bar, or the triple-tap on the
- * main-screen title) is a plain in-memory flag in the main process; it is deliberately **not**
- * persisted. `:push` cannot see it, and duplicating it into MMKV would mean persisting a state that
- * is supposed to die with the process. The accepted consequence: while temporary-show is active a
- * hidden contact's chats and contact rows reappear, but their **notifications stay suppressed**
- * (`awayHidden` is still true). Use 定时到点恢复显示 or 关掉隐藏联系人 if notifications must come back.
+ * 临时显示（`#show`、长按、三击）的权威值在主进程内存，但每次翻转都会镜像一份到 MMKV，
+ * 供这里判断「用户此刻是否正看着列表」。镜像在 `HideContacts.install()` 归零，所以
+ * 「临时显示只活一个会话」的语义没变。
+ *
+ * 残留窗口：主进程被系统直接杀掉、且尚未重建时，镜像可能还停在 true，这段时间里通知会透传。
+ * 相比之下「用户正在看列表却收到微信团队」是必然发生，这个窗口是更小的一边。
  */
 object HideContactsNotifications : Feature("隐藏联系人通知抑制", setOf(ProcessKind.MAIN, ProcessKind.PUSH)) {
 
@@ -106,17 +106,17 @@ object HideContactsNotifications : Feature("隐藏联系人通知抑制", setOf(
     }
 
     /**
-     * 这条消息是否处在「该由我们接管通知」的条件下：总开关开着、人在名单里、**并且当前是隐藏态**。
+     * 这条消息是否处在「该由我们接管通知」的条件下：总开关开着、人在名单里、当前是隐藏态、
+     * 且用户没有正在临时看列表。
      *
-     * 隐藏态用 [HideContacts.awayHiddenNow]（落盘的那一位）而不是 `isHidingActive`：通知在
-     * `:push` 里发，那边没有主进程的 `temporarilyShown`，看内存态只会拿到独立的初值。
-     *
-     * 这一层判断是显示态透传的关键：列表已经可见的时候再去拦通知、发团队提醒，用户看到的就是
-     * 「明明没隐藏却收到微信团队」——这正是要修掉的行为。
+     * 两个状态都读落盘镜像而不是 [HideContacts] 的属性：通知在 `:push` 里发，那边拿不到主进程的
+     * 内存位。`awayHiddenNow` 对应「到点隐藏/显示」，`temporarilyShownNow` 对应「#show / 长按 /
+     * 三击临时显示」——少了后一个，用户在列表里看着，锁屏却还弹「微信团队」。
      */
     private fun isCandidate(wxId: String): Boolean =
         HideContacts.isEnabled &&
                 HideContacts.awayHiddenNow &&
+                !HideContacts.temporarilyShownNow &&
                 wxId in HideContacts.hiddenContacts
 
     /**

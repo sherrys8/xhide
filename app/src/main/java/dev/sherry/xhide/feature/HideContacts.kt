@@ -56,6 +56,9 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
 
     private const val KEY_LIST = "hidden_contacts"
 
+    /** [temporarilyShown] 给 `:push` 看的镜像，见那个属性的注释。 */
+    private const val KEY_TEMPORARILY_SHOWN = "hide_temporarily_shown"
+
     const val DEFAULT_SHOW_COMMAND = "#show"
     const val DEFAULT_HIDE_COMMAND = "#hide"
 
@@ -78,10 +81,21 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
         }
 
     /**
-     * Deliberately memory-only: revealing is a gesture, a typed command or a schedule, and all three
-     * mean "for this session". A process restart must come back hidden.
+     * 本会话临时显示。内存是权威值，同时镜像一份进 MMKV。
+     *
+     * 镜像不是为了让重启后仍显示——`install()` 会把它归零，语义仍是一个会话。镜像唯一的用途是
+     * 让 `:push` 读得到：通知在那个进程发出，它拿不到这里的内存位，看不到就会把「用户正看着」的
+     * 状态当成隐藏，照样拦通知、换成「微信团队」。
      */
-    private var temporarilyShown = false
+    private var temporarilyShownMemory = false
+
+    private var temporarilyShown: Boolean
+        get() = temporarilyShownMemory
+        set(value) {
+            if (temporarilyShownMemory == value) return
+            temporarilyShownMemory = value
+            Prefs.putBool(KEY_TEMPORARILY_SHOWN, value)
+        }
 
     /**
      * Deliberately persisted. Without this, someone picking up the phone and opening WeChat — or a
@@ -106,6 +120,14 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
      * 那边看到的内存位永远是初始值。通知侧要判断「现在到底是隐藏还是显示」，只能认这一层。
      */
     val awayHiddenNow: Boolean get() = awayHidden
+
+    /**
+     * [temporarilyShown] 的跨进程镜像。通知侧用它判断「用户此刻是不是正临时看着列表」。
+     *
+     * 读的是落盘值而不是属性本身：`:push` 里那份内存位是独立初始化的 false，直接读属性会永远
+     * 得到「没在显示」。
+     */
+    val temporarilyShownNow: Boolean get() = Prefs.getBool(KEY_TEMPORARILY_SHOWN, false)
 
     fun isHiddenNow(wxId: String): Boolean = isHidingActive && wxId in hiddenContacts
 
@@ -142,6 +164,10 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
     val effectiveHideCommand: String get() = hideCommand.trim().ifEmpty { DEFAULT_HIDE_COMMAND }
 
     override fun install() {
+        // 上一个会话可能被系统直接杀掉，没走到 uninstall；镜像残留 true 会让 :push 以为用户还在
+        // 看列表，于是放行通知、联系人名字直接露在锁屏上。新进程即新会话，先归零。
+        temporarilyShownMemory = false
+        Prefs.putBool(KEY_TEMPORARILY_SHOWN, false)
         installSqlHooks()
         hookNewMessageNotification()
         hookPatMessage()
@@ -180,7 +206,9 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
         ShakeDetector.stop()
         super.uninstall()
         awayHidden = false
-        temporarilyShown = false
+        // 直接写字段和落盘值，不走 setter：内存若已是 false，setter 会早退，残留的镜像就清不掉。
+        temporarilyShownMemory = false
+        Prefs.putBool(KEY_TEMPORARILY_SHOWN, false)
     }
 
     private val queryListener = Database.QueryListener { sql ->
