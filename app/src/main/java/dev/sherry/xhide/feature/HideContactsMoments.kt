@@ -39,6 +39,7 @@ fun HideContacts.installMomentsHooks() {
     installMomentsRedDotHook()
     installMomentsInlineEntryHook()
     installMomentsGroupBadgeHook()
+    installMomentsFeedHook()
 }
 
 /**
@@ -519,4 +520,70 @@ private fun HideContacts.installMomentsDetailHook(ctx: MomentsEntryContext) {
             }
         }
     })
+}
+
+// ── 朋友圈动态（时间线 feed）────────────────────────────────────────────────────────────────────
+
+/**
+ * 「隐藏朋友圈动态」：时间线里把密友发的整条动态摘掉（对应文档 B.7 / 浮云 `ve.e`）。
+ *
+ * 浮云在装配完成后用 `hh.b(list, list, obj, predicate)` 删条目；这里抓的是同一时机，但更稳：
+ * `MvvmList.e(List)` 的返回值本来就要过 DiffUtil 才落进 UI，把它换成过滤后的新列表就等于「删」。
+ * 宿主字段 `o` / `p` 一个都不碰，所以关掉开关重新装配一次就能完整恢复。
+ */
+private fun HideContacts.installMomentsFeedHook() {
+    if (!methodMvvmListSnapshot.isResolved) {
+        Logger.w(TAG, "MvvmList snapshot mapper unresolved; 朋友圈动态 stays unfiltered")
+        return
+    }
+    track(methodMvvmListSnapshot.method.hookAfter {
+        if (isShowingAll) return@hookAfter
+        if (!surfaceOn(HideSurface.MOMENTS_FEED)) return@hookAfter
+        val list = result as? List<*> ?: return@hookAfter
+        trimmedFeed(list)?.let { result = it }
+    })
+}
+
+/** feed 探测条数：够覆盖「头部条目 + 第一条真实动态」即可，再多只是多几次反射。 */
+private const val FEED_PROBE_SIZE = 3
+
+/**
+ * 从 `MvvmList.e` 的结果里摘掉密友动态；返回 null 表示「没改动」，调用方保持原值。
+ *
+ * `MvvmList.e` 是会话、通讯录、朋友圈共用的装配入口，所以先探前几项能不能解析出 SnsInfo：
+ * 认不出就整表放行。宁可漏掉这一种列表，也不拿「元素类名」去赌，误伤会话列表的代价大得多。
+ */
+private fun HideContacts.trimmedFeed(list: List<*>): List<Any>? {
+    val hidden = hiddenContacts
+    if (hidden.isEmpty()) return null
+    if (list.take(FEED_PROBE_SIZE).none { snsUserNameOf(it) != null }) return null
+
+    var dropped = 0
+    val kept = ArrayList<Any>(list.size)
+    for (entry in list) {
+        val who = snsUserNameOf(entry)
+        if (who != null && who in hidden) {
+            dropped++
+            continue
+        }
+        if (entry != null) kept.add(entry)
+    }
+    if (dropped == 0) return null
+    Logger.i(TAG, "hid $dropped hidden post(s) from the moments timeline")
+    return kept
+}
+
+/**
+ * 条目 → 作者 wxid：`ce4/b.n() -> ae4/p.b1() -> SnsInfo.getUserName()`。
+ *
+ * 三段方法名在 8.0.76 都未混淆，`f2.getItem` 用的是同一条链。任一环不存在就返回 null —— 这既是
+ * 「这个列表不是朋友圈」的判据，也让混在 feed 里的头部/广告条目安静跳过，不用预先知道宿主类名。
+ */
+private fun snsUserNameOf(entry: Any?): String? {
+    val target = entry ?: return null
+    return runCatching {
+        val item = target.javaClass.getMethod("n").invoke(target) ?: return@runCatching null
+        val info = item.javaClass.getMethod("b1").invoke(item) ?: return@runCatching null
+        info.javaClass.getMethod("getUserName").invoke(info) as? String
+    }.getOrNull()
 }

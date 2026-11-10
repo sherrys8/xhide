@@ -636,6 +636,26 @@ object HideContacts : Feature("隐藏联系人"), InputBar.Listener, InputBar.Ta
     }
 
     /**
+     * `MvvmList.e(List):List` —— 列表装配的公共入口，也是「隐藏朋友圈动态」唯一不动宿主字段的落点。
+     *
+     * 8.0.76 链路：`ImproveDataUIC.d7()` 拿到 `MvvmList`，`e(snapshotList)` 把快照映射成 adapter 要
+     * 显示的列表，返回值交给 DiffUtil 与当前 `o` 比对后才落进 UI；`f2.getItem` 再从 `o` 里取
+     * `ce4/b -> n() -> b1() -> SnsInfo`。所以把返回值换成过滤后的列表，等价于让 DiffUtil 认为
+     * 那几条被删除 —— 不需要 `Field.set` 回写 `o`（文档 §三.2 明确把回写列为反面做法）。
+     *
+     * 锚点用法体里的 `"snapshotList"`（Kotlin `checkNotNullParameter` 的常量）加参数/返回型收窄。
+     * 同一个方法被会话、通讯录复用，过滤侧靠「元素能不能解析出 SnsInfo」自证，不看调用方是谁。
+     */
+    val methodMvvmListSnapshot by dexMethod(allowFailure = true) {
+        searchPackages("com.tencent.mm.plugin.mvvmlist")
+        matcher {
+            usingEqStrings("snapshotList")
+            paramCount = 1
+            returnType("java.util.List")
+        }
+    }
+
+    /**
      * `SnsCommentDetailUI.Y7(List, boolean) boolean` — 朋友圈详情页「赞头像条」的装配入口
      * （字符串锚 "setLikedHeader"）。全部 5 个调用点首参都是 LikeUserList，在参数上换成过滤后的
      * 副本即可覆盖整个详情页头部。

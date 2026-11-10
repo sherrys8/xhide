@@ -55,6 +55,7 @@
     <string name="surface_search">全局搜索</string>
     <string name="surface_moments">朋友圈消息</string>
     <string name="surface_moments_inline">朋友圈互动</string>
+    <string name="surface_moments_feed">朋友圈动态</string>
     <string name="surface_group_icon">朋友圈分组图标</string>
     <string name="surface_discover">发现页红点</string>
     <string name="surface_finder_like">视频号点赞</string>
@@ -83,8 +84,9 @@
     <string name="surface_new_friends_desc">「新的朋友」申请列表里不显示隐藏联系人。</string>
     <string name="surface_group_members_desc">群聊成员列表页不显示隐藏联系人。</string>
     <string name="surface_search_desc">首页搜索联系人结果不再出现隐藏联系人。</string>
-    <string name="surface_moments_desc">朋友圈 feed 与消息列表不显示隐藏联系人的动态。</string>
+    <string name="surface_moments_desc">朋友圈的消息提醒不显示隐藏联系人的动态；时间线里的动态由「朋友圈动态」控制。</string>
     <string name="surface_moments_inline_desc">动态详情页的点赞与评论里过滤隐藏联系人。</string>
+    <string name="surface_moments_feed_desc">朋友圈时间线里，隐藏联系人发的动态整条不显示——头像、配图、文字都不出现。只在隐藏态生效。</string>
     <string name="surface_group_icon_desc">动态上的分组可见图标隐藏。</string>
     <string name="surface_discover_desc">发现页朋友圈入口的「新动态」计数不再统计隐藏联系人。</string>
     <string name="surface_finder_like_desc">视频号点赞列表里不显示隐藏联系人。</string>

@@ -7,7 +7,8 @@ package dev.sherry.xhide.core
  */
 object DexResolve {
 
-    const val SCHEMA = 1
+    /** 2: 新增 `MvvmList.e(List)` 快照装配点（朋友圈动态过滤）。 */
+    const val SCHEMA = 2
 
     private const val STAMP_KEY = "dex.stamp"
     private const val INDEX_KEY = "dex.index"

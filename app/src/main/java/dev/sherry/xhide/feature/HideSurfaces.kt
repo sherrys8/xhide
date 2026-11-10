@@ -116,6 +116,12 @@ enum class HideSurface(
         R.string.surface_moments_inline,
         R.string.surface_moments_inline_desc,
     ),
+    MOMENTS_FEED(
+        "hide_surface_moments_feed",
+        SurfaceGroup.MOMENTS,
+        R.string.surface_moments_feed,
+        R.string.surface_moments_feed_desc,
+    ),
     GROUP_ICON(
         "hide_surface_group_icon",
         SurfaceGroup.MOMENTS,
