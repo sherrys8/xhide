@@ -155,8 +155,6 @@ object SettingsPage : Service() {
 
     private lateinit var entryClass: Class<*>
 
-    private var spliceEnterDiagnosed = false
-
     /**
      * `createInstance` needs a `Class<T>` with T : Any, and the delegate's `clazz` is a declared
      * star projection, so the one constructor we call has to go through a typed handle.
@@ -282,11 +280,6 @@ object SettingsPage : Service() {
         SettingGroupPersonalInfo::class.java.reflekt()
             .firstMethod { returnType = classSettingLocation.clazz }
             .self.hookAfter {
-                // 一次性诊断：与 xfhide 拼接钩做 A/B（xfhide 同位置 hook 从不触发，怀疑时序/加载器差异）。
-                if (!spliceEnterDiagnosed) {
-                    spliceEnterDiagnosed = true
-                    Logger.i(TAG, "splice-enter: result=${result?.javaClass?.name} frontField=${locationFrontField?.name} entryOn=$settingsPageEntryOn")
-                }
                 if (!settingsPageEntryOn) return@hookAfter
                 val location = result ?: return@hookAfter
                 val front = locationFrontField?.get(location) as? Class<*> ?: return@hookAfter
