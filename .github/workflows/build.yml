@@ -12,6 +12,17 @@ jobs:
     if: |
       github.event_name == 'workflow_dispatch' ||
       !startsWith(github.event.head_commit.message, '[skip ci]')
+    services:
+      # Artifact upload hits the account-wide GitHub Actions storage quota (other repos keep it
+      # above 500 MB), so the APK is delivered by uploading straight to this local Bot API server.
+      telegram-bot-api:
+        image: aiogram/telegram-bot-api:latest
+        env:
+          TELEGRAM_API_ID: "21724"
+          TELEGRAM_API_HASH: "3e0cb5efcd52300aec5994fdfc5bdc16"
+          TELEGRAM_STATISTICS: 1
+        ports:
+          - 8081:8081
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -64,33 +75,6 @@ jobs:
           apk=app/build/outputs/apk/release/app-release.apk
           cp -v "$apk" "dist/apk/xhide-$(git rev-parse --short=7 HEAD).apk"
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: xhide-apk
-          path: dist/apk/*.apk
-
-  upload-telegram:
-    needs: build
-    runs-on: ubuntu-latest
-    if: ${{ always() && needs.build.result == 'success' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') }}
-    services:
-      telegram-bot-api:
-        image: aiogram/telegram-bot-api:latest
-        env:
-          TELEGRAM_API_ID: "21724"
-          TELEGRAM_API_HASH: "3e0cb5efcd52300aec5994fdfc5bdc16"
-          TELEGRAM_STATISTICS: 1
-        ports:
-          - 8081:8081
-
-    steps:
-      - name: Download APK artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: xhide-apk
-          path: artifacts
-
       - name: Wait for Telegram API
         run: |
           until curl -s http://localhost:8081 > /dev/null; do
@@ -114,9 +98,9 @@ jobs:
             exit 1
           fi
           shopt -s nullglob
-          apks=(artifacts/*.apk)
+          apks=(dist/apk/*.apk)
           if [ "${#apks[@]}" -eq 0 ]; then
-            echo "no apk in artifacts/" >&2
+            echo "no apk in dist/apk/" >&2
             exit 1
           fi
 
