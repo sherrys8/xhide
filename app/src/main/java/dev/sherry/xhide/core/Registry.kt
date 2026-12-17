@@ -2,6 +2,7 @@ package dev.sherry.xhide.core
 
 import dev.sherry.xhide.feature.HideContacts
 import dev.sherry.xhide.feature.HideContactsNotifications
+import dev.sherry.xhide.host.CareModeEntry
 import dev.sherry.xhide.host.Conversation
 import dev.sherry.xhide.host.Database
 import dev.sherry.xhide.host.InputBar
@@ -11,7 +12,7 @@ import dev.sherry.xhide.host.SettingsPage
 object Registry {
 
     /** Host bridges: always installed, no user switch, and features may rely on them being ready. */
-    val SERVICES: List<Service> = listOf(Database, Conversation, InputBar, SettingsPage)
+    val SERVICES: List<Service> = listOf(Database, Conversation, InputBar, SettingsPage, CareModeEntry)
 
     /** User-facing behaviour, each with its own switch. */
     val FEATURES: List<Feature> = listOf(HideContacts, HideContactsNotifications)
